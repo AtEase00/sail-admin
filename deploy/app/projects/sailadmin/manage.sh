@@ -228,20 +228,118 @@ reset_db() {
   printf '数据库已重建，岗位名称编码检查通过；请重新登录并核对页面。\n'
 }
 
+# 数据服务可能在服务器重启后尚未运行，先等它们健康再查询表结构。
+check_deploy_database() {
+  docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" up -d --wait mysql redis
+  check_schema
+}
+
+start_application() {
+  # 应用和 Nginx 分步重建，保持 MySQL/Redis 容器与持久化数据不变。
+  docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" up -d --no-deps --no-build --force-recreate --wait sailadmin || return
+  docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" up -d --no-deps --no-build --force-recreate --wait nginx
+}
+
 # 确认数据库已初始化，再构建当前版本镜像并启动四个服务。
 deploy() {
   check
-  # 数据服务可能在服务器重启后尚未运行，先等它们健康再查询表结构。
-  docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" up -d --wait mysql redis
-  # 拒绝在半成品库上启动应用。
-  check_schema
+  check_deploy_database
   # .dockerignore 只允许 JAR 进入构建上下文，避免发送 secrets 和上传数据。
   docker build --tag sailadmin:prod --file "$APP_DIR/Dockerfile" "$APP_DIR"
-  # 应用和 Nginx 分步重建，保持 MySQL/Redis 容器与持久化数据不变。
-  docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" up -d --no-deps --no-build --force-recreate --wait sailadmin
-  docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" up -d --no-deps --no-build --force-recreate --wait nginx
+  start_application
   printf '服务已启动；请验证 %s://%s 的登录、权限、文件和消息流程。\n' "$SAIL_SCHEME" "$SAIL_PUBLIC_HOST"
 }
+
+# SSH 账号只通过标准输入提供应用产物，归档不得写入任何生产配置路径。
+extract_release() {
+  python3 -c '
+import os
+from pathlib import Path
+import shutil
+import sys
+import tarfile
+
+os.umask(0o022)
+destination = Path(sys.argv[1])
+with tarfile.open(fileobj=sys.stdin.buffer, mode="r|gz") as archive:
+    for entry in archive:
+        parts = entry.name.split("/")
+        is_jar = parts == ["sail-server-1.0.0.jar"] and entry.isreg()
+        is_frontend = parts[0] == "dist" and (entry.isdir() or (len(parts) > 1 and entry.isreg()))
+        if not (is_jar or is_frontend) or any(part in {"", ".", ".."} for part in parts):
+            sys.exit(f"发布包含无效条目：{entry.name!r}")
+        target = destination.joinpath(*parts)
+        if entry.isdir():
+            target.mkdir(parents=True, exist_ok=True)
+        else:
+            target.parent.mkdir(parents=True, exist_ok=True)
+            with target.open("xb") as output, archive.extractfile(entry) as source:
+                shutil.copyfileobj(source, output)
+' "$1"
+}
+
+check_release_health() {
+  local deadline=$((SECONDS + 120))
+  while (( SECONDS < deadline )); do
+    if docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" exec -T nginx \
+      sh -c 'test -s /usr/share/nginx/html/index.html &&
+        wget -q -O /dev/null -T 3 http://sailadmin:8080/actuator/health'; then
+      return 0
+    fi
+    sleep 3
+  done
+  printf '发布后健康检查超时，请检查后端与 Nginx 日志。\n' >&2
+  return 1
+}
+
+# 外层运维锁覆盖整个发布过程，镜像构建完成后才切换正在运行的版本。
+release() (
+  check
+  local previous_image
+  previous_image=$(docker image inspect --format '{{.Id}}' sailadmin:prod)
+  local stage switching=0
+  stage=$(mktemp -d "$APP_DIR/.release.XXXXXX")
+  restore_release() {
+    local status=$?
+    if (( status != 0 && switching )); then
+      printf '发布失败，正在恢复上一版本。\n' >&2
+      if ! {
+        mv -Tf -- "$stage/previous.jar" "$JAR_FILE" &&
+        { [[ ! -d "$stage/previous-dist" ]] ||
+          { rm -rf -- "$DIST_DIR" && mv -T -- "$stage/previous-dist" "$DIST_DIR"; }; } &&
+        docker image tag "$previous_image" sailadmin:prod &&
+        start_application &&
+        check_release_health
+      }; then
+        printf '自动恢复失败，现场保留在 %s。\n' "$stage" >&2
+        exit "$status"
+      fi
+    fi
+    rm -rf -- "$stage"
+    exit "$status"
+  }
+  trap restore_release EXIT
+  trap 'exit 1' HUP INT TERM
+  mkdir "$stage/incoming"
+  extract_release "$stage/incoming"
+  [[ -s "$stage/incoming/sail-server-1.0.0.jar" && -s "$stage/incoming/dist/index.html" ]] || {
+    printf '发布包缺少 JAR 或 dist/index.html。\n' >&2; exit 1;
+  }
+  cp -- "$APP_DIR/Dockerfile" "$APP_DIR/.dockerignore" "$stage/incoming/"
+  check_deploy_database
+  docker build --iidfile "$stage/image-id" --file "$stage/incoming/Dockerfile" "$stage/incoming"
+
+  cp -p -- "$JAR_FILE" "$stage/previous.jar"
+  switching=1
+  docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" stop nginx sailadmin
+  mv -T -- "$DIST_DIR" "$stage/previous-dist"
+  mv -T -- "$stage/incoming/dist" "$DIST_DIR"
+  mv -Tf -- "$stage/incoming/sail-server-1.0.0.jar" "$JAR_FILE"
+  docker image tag "$(<"$stage/image-id")" sailadmin:prod
+  start_application
+  check_release_health
+  printf '发布成功：%s://%s。\n' "$SAIL_SCHEME" "$SAIL_PUBLIC_HOST"
+)
 
 # 切换公网 IP、HTTP 域名或 HTTPS 域名时，重建应用和入口以更新来源与 Nginx 模式。
 switch_origin() {
@@ -325,8 +423,9 @@ case "${1:-}" in
   init-db) init_db ;;
   reset-db) reset_db "${2:-}" ;;
   deploy) deploy ;;
+  release) release ;;
   switch-origin) switch_origin ;;
   backup) backup ;;
   rollback) rollback "${2:-}" ;;
-  *) printf '用法：%s {prepare|check|init-db|reset-db --confirm-empty|deploy|switch-origin|backup|rollback 备份目录名}\n' "$0" >&2; exit 2 ;;
+  *) printf '用法：%s {prepare|check|init-db|reset-db --confirm-empty|deploy|release|switch-origin|backup|rollback 备份目录名}\n' "$0" >&2; exit 2 ;;
 esac

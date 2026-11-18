@@ -17,12 +17,4 @@
 - 实际空表单提交通过顶部警告反馈并聚焦首个无效字段。
 - 检查桌面与 390px 移动端弹窗；消息位于弹窗上方且可访问，无水平溢出。检查四类消息及自动消失，退出动画实测向上移动后移除。
 
-## 截图
-
-- `output/playwright/global-message-login-error.png`：真实失败登录。
-- `output/playwright/clean-job-form-validation.png`：真实表单校验。
-- `output/playwright/global-message-types-desktop.png`：调用公共 Message API 展示不同消息类型。
-- `output/playwright/global-message-modal-mobile.png`：移动端弹窗上方的全局反馈。
-- `output/playwright/clean-role-permissions.png`、`clean-role-form.png`：清理后的角色表单。
-
 本地前后端已更新并保持运行；未部署生产环境。

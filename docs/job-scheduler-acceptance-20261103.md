@@ -44,14 +44,6 @@
 
 桌面 1440×1000、移动端 390×844 检查页面及详情。表格在容器内横向滚动，移动页面本身无横向溢出。
 
-- [桌面任务列表](../output/playwright/jobs-desktop.png)
-- [移动任务列表](../output/playwright/jobs-mobile.png)
-- [任务配置与 Cron 预览](../output/playwright/jobs-editor-desktop.png)
-- [桌面执行记录](../output/playwright/job-executions-desktop.png)
-- [桌面运行详情](../output/playwright/job-execution-detail-desktop.png)
-- [移动执行记录](../output/playwright/job-executions-mobile.png)
-- [移动运行详情](../output/playwright/job-execution-detail-mobile.png)
-
 ## 上线边界
 
 生产需先备份并执行一次任务增量脚本，再配套更新前后端，重新登录刷新权限。不得对已有库重新导入 base.sql，也不得启用 Quartz 自动重建 schema。真实生产反向代理、生产规模和未来业务处理器的幂等/超时仍需按环境验收。本次没有外部告警通知集成；超时和失联通过任务状态、运行记录及服务日志反馈。

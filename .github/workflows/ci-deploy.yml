@@ -1,0 +1,114 @@
+name: Sail Admin CI/CD
+
+on:
+  pull_request:
+    branches: [master]
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  package:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          package_json_file: sail-ui/package.json
+          cache: true
+          cache_dependency_path: sail-ui/pnpm-lock.yaml
+      - name: Test and package backend
+        run: |
+          maven_url=https://repo.maven.apache.org/maven2/org/apache/maven/apache-maven/3.9.11/apache-maven-3.9.11-bin.tar.gz
+          maven_archive="$RUNNER_TEMP/maven.tar.gz"
+          curl -fsSL --retry 3 "$maven_url" -o "$maven_archive"
+          maven_checksum=$(curl -fsSL --retry 3 "$maven_url.sha512")
+          printf '%s  %s\n' "$maven_checksum" "$maven_archive" | sha512sum -c
+          tar -xzf "$maven_archive" -C "$RUNNER_TEMP"
+          "$RUNNER_TEMP/apache-maven-3.9.11/bin/mvn" -B -s .mvn/settings.xml clean verify
+      - name: Test and build frontend
+        working-directory: sail-ui
+        env:
+          VITE_SERVER_API_URL: ''
+          VITE_SERVER_API_PREFIX: /api
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm test:run
+          pnpm build
+      - name: Create release archive
+        run: |
+          test -s sail-server/target/sail-server-1.0.0.jar
+          test -s sail-ui/dist/index.html
+          mkdir -p sail-ui/dist/licenses
+          cp licenses/* sail-ui/dist/licenses/
+          cp sail-ui/LICENSE sail-ui/dist/licenses/shadcn-vue-admin-MIT.txt
+          tar -czf sailadmin.tar.gz \
+            -C "$GITHUB_WORKSPACE/sail-server/target" sail-server-1.0.0.jar \
+            -C "$GITHUB_WORKSPACE/sail-ui" dist
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: sailadmin-${{ github.sha }}
+          path: sailadmin.tar.gz
+          if-no-files-found: error
+          overwrite: true
+
+  deploy:
+    needs: package
+    if: github.ref == 'refs/heads/master' && vars.SAIL_DEPLOY_ENABLED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    environment: production
+    concurrency:
+      group: sailadmin-production
+      cancel-in-progress: false
+    steps:
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          name: sailadmin-${{ github.sha }}
+      - name: Deploy through SSH
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DEPLOY_HOST: ${{ vars.SAIL_DEPLOY_HOST }}
+          DEPLOY_PORT: ${{ vars.SAIL_DEPLOY_PORT || '22' }}
+          DEPLOY_USER: ${{ vars.SAIL_DEPLOY_USER }}
+          DEPLOY_SSH_KEY: ${{ secrets.SAIL_DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.SAIL_DEPLOY_KNOWN_HOSTS }}
+        run: |
+          master_sha=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/master" --jq .object.sha)
+          if [[ "$master_sha" != "$GITHUB_SHA" ]]; then
+            printf 'master 已更新，跳过旧提交 %s。\n' "$GITHUB_SHA"
+            exit 0
+          fi
+
+          : "${DEPLOY_HOST:?请设置 SAIL_DEPLOY_HOST}"
+          : "${DEPLOY_USER:?请设置 SAIL_DEPLOY_USER}"
+          : "${DEPLOY_SSH_KEY:?请设置 SAIL_DEPLOY_SSH_KEY}"
+          : "${DEPLOY_KNOWN_HOSTS:?请设置 SAIL_DEPLOY_KNOWN_HOSTS}"
+          umask 077
+          ssh_dir=$(mktemp -d)
+          trap 'rm -rf -- "$ssh_dir"' EXIT
+          printf '%s\n' "$DEPLOY_SSH_KEY" > "$ssh_dir/key"
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > "$ssh_dir/known_hosts"
+          ssh -T -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
+            -o "UserKnownHostsFile=$ssh_dir/known_hosts" -o ConnectTimeout=15 \
+            -o ServerAliveInterval=15 -o ServerAliveCountMax=3 -i "$ssh_dir/key" \
+            -p "$DEPLOY_PORT" -l "$DEPLOY_USER" -- "$DEPLOY_HOST" \
+            'sudo -n /app/projects/sailadmin/manage.sh release' < sailadmin.tar.gz
