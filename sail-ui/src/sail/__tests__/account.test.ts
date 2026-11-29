@@ -13,7 +13,7 @@ vi.mock('@/lib/api-client', () => ({ request: vi.fn() }))
 vi.mock('vue-router', () => ({ useRouter: () => ({ replace: vi.fn() }) }))
 
 const user = { id: 1, username: 'worker', nickname: '工作人员', deptId: null, status: 1 }
-const profile = { user, department: null, posts: [], createdAt: '2026-11-03T10:00:00' }
+const profile = { user, department: null, createdAt: '2026-11-03T10:00:00' }
 function render() {
   const visible = ref(true)
   const shell = defineComponent({ setup: () => () => h(KeepAlive, null, () => visible.value ? h(Account) : h('div')) })

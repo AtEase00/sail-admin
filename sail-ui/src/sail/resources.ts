@@ -169,19 +169,6 @@ export const resources: Record<string, Resource> = {
     status,
   ]),
   depts: organization('部门管理', '/system/depts', [name, parent('/system/depts'), order, status]),
-  posts: {
-    title: '岗位管理',
-    endpoint: '/system/posts',
-    adminWrite: true,
-    remove: true,
-    fields: [name, code, status],
-    columns: [
-      column('id', '编号'),
-      column('name', '岗位'),
-      column('code', '编码'),
-      { key: 'status', label: '状态', kind: 'state' },
-    ],
-  },
   dictionaries: {
     title: '数据字典',
     endpoint: '/system/dictionaries',

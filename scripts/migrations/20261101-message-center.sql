@@ -13,7 +13,7 @@ CREATE TABLE message_task (
  pinned BOOLEAN NOT NULL DEFAULT FALSE COMMENT '是否在接收箱置顶',
  action_path VARCHAR(500) COMMENT '允许的系统内部业务页面路径',
  template_code VARCHAR(64) COMMENT '使用的模板编码，直接编写时为空',
- audience_json MEDIUMTEXT NOT NULL COMMENT '接收范围规则快照，用户部门角色岗位并集后排除',
+ audience_json MEDIUMTEXT NOT NULL COMMENT '接收范围规则快照，用户部门角色并集后排除',
  snapshot_hash VARCHAR(64) COMMENT '发布时接收人及内容版本指纹',
  status VARCHAR(32) NOT NULL COMMENT '发布生命周期状态，与个人阅读状态分离',
  scheduled_at TIMESTAMP(6) COMMENT '计划发送时间，上海时区',

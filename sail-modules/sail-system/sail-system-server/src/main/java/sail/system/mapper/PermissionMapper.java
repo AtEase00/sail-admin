@@ -51,12 +51,6 @@ public interface PermissionMapper {
     @Update("UPDATE sys_role_dept SET deleted=id WHERE role_id=#{roleId} AND deleted=0")
     int clearRoleDepts(long roleId);
 
-    @Update("UPDATE sys_user_post SET deleted=id WHERE user_id=#{userId} AND deleted=0")
-    int clearUserPosts(long userId);
-
-    @Select("SELECT post_id FROM sys_user_post WHERE user_id=#{userId} AND deleted=0")
-    List<Long> postIds(long userId);
-
     @Insert(
             "<script>INSERT INTO sys_user_role(user_id,role_id) VALUES <foreach collection='ids'"
                     + " item='id' separator=','>(#{owner},#{id})</foreach></script>")
@@ -72,17 +66,10 @@ public interface PermissionMapper {
                     + " item='id' separator=','>(#{owner},#{id})</foreach></script>")
     int roleDepts(@Param("owner") long owner, @Param("ids") List<Long> ids);
 
-    @Insert(
-            "<script>INSERT INTO sys_user_post(user_id,post_id) VALUES <foreach collection='ids'"
-                    + " item='id' separator=','>(#{owner},#{id})</foreach></script>")
-    int userPosts(@Param("owner") long owner, @Param("ids") List<Long> ids);
-
     @Select("SELECT COUNT(*) FROM sys_role_menu WHERE menu_id=#{id} AND deleted=0")
     long menuReferences(long id);
 
     @Select("SELECT COUNT(*) FROM sys_role_dept WHERE dept_id=#{id} AND deleted=0")
     long deptReferences(long id);
 
-    @Select("SELECT COUNT(*) FROM sys_user_post WHERE post_id=#{id} AND deleted=0")
-    long postReferences(long id);
 }

@@ -14,7 +14,7 @@ import sail.framework.log.OperationLog;
 import sail.system.dto.SystemRequests;
 import sail.system.service.*;
 
-/** 用户资料、角色及岗位分配接口。 */
+/** 用户资料与角色分配接口。 */
 @RestController
 @RequestMapping("/api/system/users")
 @RequiredArgsConstructor
@@ -88,23 +88,6 @@ public class UserController {
             @PathVariable long id, @Valid @RequestBody SystemRequests.Assignment v) {
         /* 角色关系批量替换。 */
         rbac.assignUserRoles(id, v.ids());
-        return ApiResult.ok(null);
-    }
-
-    @GetMapping("/{id}/posts")
-    @SaCheckPermission("system:user:query")
-    public ApiResult<?> posts(@PathVariable long id) {
-        /* 关系查询沿用用户数据范围。 */
-        return ApiResult.ok(rbac.postIds(id));
-    }
-
-    @PutMapping("/{id}/posts")
-    @SaCheckPermission("system:user:write")
-    @OperationLog(value = "分配用户岗位", type = sail.common.core.OperationType.GRANT)
-    public ApiResult<?> posts(
-            @PathVariable long id, @Valid @RequestBody SystemRequests.Assignment v) {
-        /* 岗位校验后批量替换。 */
-        users.assignPosts(id, v.ids());
         return ApiResult.ok(null);
     }
 

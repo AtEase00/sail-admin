@@ -27,7 +27,6 @@ public class MessageAudienceDirectoryImpl implements MessageAudienceDirectory {
     private final SysUserMapper users;
     private final SysDeptMapper depts;
     private final SysRoleMapper roles;
-    private final SysPostMapper posts;
     private final RbacService rbac;
     private final NamedParameterJdbcTemplate jdbc;
 
@@ -58,7 +57,7 @@ public class MessageAudienceDirectoryImpl implements MessageAudienceDirectory {
 
     @Override
     public Map<String, List<Option>> options() {
-        // 非全局人员只显示其可接触账号所属的组织、角色和岗位。
+        // 非全局人员只显示其可接触账号所属的组织和角色。
         boolean admin = StpUtil.hasRole(sail.framework.security.SecurityConstants.SUPER_ADMIN);
         var scoped =
                 admin
@@ -71,7 +70,6 @@ public class MessageAudienceDirectoryImpl implements MessageAudienceDirectory {
                         .filter(Objects::nonNull)
                         .collect(Collectors.toSet());
         Set<Long> roleIds = relationIds("sys_user_role", "role_id", ids);
-        Set<Long> postIds = relationIds("sys_user_post", "post_id", ids);
         return Map.of(
                 "departments",
                 depts
@@ -87,11 +85,6 @@ public class MessageAudienceDirectoryImpl implements MessageAudienceDirectory {
                 roles.selectList(Wrappers.<SysRole>lambdaQuery().eq(SysRole::getStatus, 1)).stream()
                         .filter(r -> admin || roleIds.contains(r.getId()))
                         .map(r -> new Option(r.getId(), r.getName(), null))
-                        .toList(),
-                "posts",
-                posts.selectList(Wrappers.<SysPost>lambdaQuery().eq(SysPost::getStatus, 1)).stream()
-                        .filter(p -> admin || postIds.contains(p.getId()))
-                        .map(p -> new Option(p.getId(), p.getName(), null))
                         .toList());
     }
 
@@ -118,7 +111,6 @@ public class MessageAudienceDirectoryImpl implements MessageAudienceDirectory {
         // 明确选择的无效组织不静默扩大或缩小为其他范围。
         validate(scope.deptIds(), allowed.get("departments"));
         validate(scope.roleIds(), allowed.get("roles"));
-        validate(scope.postIds(), allowed.get("posts"));
         var explicit = new HashSet<>(scope.userIds());
         explicit.addAll(scope.excludedIds());
         if (!explicit.isEmpty()
@@ -149,13 +141,6 @@ public class MessageAudienceDirectoryImpl implements MessageAudienceDirectory {
                             "SELECT user_id FROM sys_user_role WHERE deleted=0 AND role_id IN"
                                 + " (:ids)",
                             Map.of("ids", scope.roleIds()),
-                            Long.class));
-        if (!scope.postIds().isEmpty())
-            related.addAll(
-                    jdbc.queryForList(
-                            "SELECT user_id FROM sys_user_post WHERE deleted=0 AND post_id IN"
-                                + " (:ids)",
-                            Map.of("ids", scope.postIds()),
                             Long.class));
         var query = visible();
         if (!scope.all()) {

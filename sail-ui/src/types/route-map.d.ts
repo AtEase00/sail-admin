@@ -201,13 +201,6 @@ declare module 'vue-router/auto-routes' {
       Record<never, never>,
       | never
     >,
-    '/system/posts': RouteRecordInfo<
-      '/system/posts',
-      '/system/posts',
-      Record<never, never>,
-      Record<never, never>,
-      | never
-    >,
     '/system/roles': RouteRecordInfo<
       '/system/roles',
       '/system/roles',
@@ -426,14 +419,6 @@ declare module 'vue-router/auto-routes' {
     'src/pages/system/menus.vue': {
       routes:
         | '/system/menus'
-      views:
-        | never
-      pathParamNames:
-        | never
-    }
-    'src/pages/system/posts.vue': {
-      routes:
-        | '/system/posts'
       views:
         | never
       pathParamNames:

@@ -90,16 +90,6 @@ CREATE TABLE sys_menu (
     `deleted` BIGINT NOT NULL DEFAULT 0 COMMENT '逻辑删除标记：0未删除，删除后等于本行主键id'
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='菜单及按钮权限';
 
-CREATE TABLE sys_post (
-    `id` BIGINT AUTO_INCREMENT PRIMARY KEY COMMENT '主键编号',
-    `created_at` TIMESTAMP(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) COMMENT '创建时间，上海时区',
-    `updated_at` TIMESTAMP(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) COMMENT '最近更新时间，上海时区',
-    `name` VARCHAR(255) COMMENT '名称',
-    `code` VARCHAR(255) COMMENT '稳定业务编码',
-    `status` INT COMMENT '岗位状态：1启用0停用',
-    `deleted` BIGINT NOT NULL DEFAULT 0 COMMENT '逻辑删除标记：0未删除，删除后等于本行主键id'
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='岗位资料';
-
 CREATE TABLE sys_role (
     `id` BIGINT AUTO_INCREMENT PRIMARY KEY COMMENT '主键编号',
     `created_at` TIMESTAMP(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) COMMENT '创建时间，上海时区',
@@ -224,16 +214,8 @@ CREATE TABLE sys_role_dept (
     `deleted` BIGINT NOT NULL DEFAULT 0 COMMENT '逻辑删除标记：0未删除，删除后等于本行主键id',
     UNIQUE KEY uk_sys_role_dept_active (role_id,dept_id,deleted)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='角色自定义部门数据范围';
-CREATE TABLE sys_user_post (
-    `id` BIGINT AUTO_INCREMENT PRIMARY KEY COMMENT '主键编号',
-    `user_id` BIGINT NOT NULL COMMENT '用户编号',
-    `post_id` BIGINT NOT NULL COMMENT '岗位编号',
-    `deleted` BIGINT NOT NULL DEFAULT 0 COMMENT '逻辑删除标记：0未删除，删除后等于本行主键id',
-    UNIQUE KEY uk_sys_user_post_active (user_id,post_id,deleted)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='用户岗位关系';
 CREATE UNIQUE INDEX uk_user_username ON sys_user(`username`,deleted);
 CREATE UNIQUE INDEX uk_role_code ON sys_role(`code`,deleted);
-CREATE UNIQUE INDEX uk_post_code ON sys_post(`code`,deleted);
 CREATE UNIQUE INDEX uk_dictionary_value ON sys_dictionary(`type_code`,`value`,deleted);
 CREATE UNIQUE INDEX uk_config_key ON sys_config(`config_key`,deleted);
 CREATE UNIQUE INDEX uk_template_code ON message_template(`code`,deleted);
@@ -251,7 +233,6 @@ INSERT INTO sys_menu(id,name,permission,type,sort_order,status) VALUES (3,'syste
 INSERT INTO sys_menu(id,name,permission,type,sort_order,status) VALUES (4,'system:role:write','system:role:write','BUTTON',4,1);
 INSERT INTO sys_menu(id,name,permission,type,sort_order,status) VALUES (5,'system:menu:query','system:menu:query','BUTTON',5,1);
 INSERT INTO sys_menu(id,name,permission,type,sort_order,status) VALUES (6,'system:dept:query','system:dept:query','BUTTON',6,1);
-INSERT INTO sys_menu(id,name,permission,type,sort_order,status) VALUES (7,'system:post:query','system:post:query','BUTTON',7,1);
 INSERT INTO sys_menu(id,name,permission,type,sort_order,status) VALUES (8,'system:dictionary:query','system:dictionary:query','BUTTON',8,1);
 INSERT INTO sys_menu(id,name,permission,type,sort_order,status) VALUES (9,'system:config:query','system:config:query','BUTTON',9,1);
 INSERT INTO sys_menu(id,name,permission,type,sort_order,status) VALUES (10,'system:audit:query','system:audit:query','BUTTON',10,1);
@@ -270,8 +251,6 @@ ALTER TABLE sys_role_menu ADD CONSTRAINT fk_role_menu_role FOREIGN KEY(role_id) 
 ALTER TABLE sys_role_menu ADD CONSTRAINT fk_role_menu_menu FOREIGN KEY(menu_id) REFERENCES sys_menu(id);
 ALTER TABLE sys_role_dept ADD CONSTRAINT fk_role_dept_role FOREIGN KEY(role_id) REFERENCES sys_role(id);
 ALTER TABLE sys_role_dept ADD CONSTRAINT fk_role_dept_dept FOREIGN KEY(dept_id) REFERENCES sys_dept(id);
-ALTER TABLE sys_user_post ADD CONSTRAINT fk_user_post_user FOREIGN KEY(user_id) REFERENCES sys_user(id);
-ALTER TABLE sys_user_post ADD CONSTRAINT fk_user_post_post FOREIGN KEY(post_id) REFERENCES sys_post(id);
 ALTER TABLE file_storage_default ADD CONSTRAINT fk_storage_default FOREIGN KEY(config_id) REFERENCES file_storage_config(id);
 ALTER TABLE file_object ADD CONSTRAINT fk_file_storage FOREIGN KEY(storage_id) REFERENCES file_storage_config(id);
 
@@ -286,7 +265,6 @@ INSERT INTO sys_menu(parent_id,name,path,icon,permission,type,sort_order,status)
 INSERT INTO sys_menu(parent_id,name,path,icon,permission,type,sort_order,status) SELECT (SELECT id FROM sys_menu WHERE path='/system' AND deleted=0),'角色授权','/system/roles','shield-check','system:role:query','MENU',3,1 WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE path='/system/roles' AND deleted=0);
 INSERT INTO sys_menu(parent_id,name,path,icon,permission,type,sort_order,status) SELECT (SELECT id FROM sys_menu WHERE path='/system' AND deleted=0),'菜单权限','/system/menus','list-tree','system:menu:query','MENU',4,1 WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE path='/system/menus' AND deleted=0);
 INSERT INTO sys_menu(parent_id,name,path,icon,permission,type,sort_order,status) SELECT (SELECT id FROM sys_menu WHERE path='/system' AND deleted=0),'部门管理','/system/depts','building-2','system:dept:query','MENU',5,1 WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE path='/system/depts' AND deleted=0);
-INSERT INTO sys_menu(parent_id,name,path,icon,permission,type,sort_order,status) SELECT (SELECT id FROM sys_menu WHERE path='/system' AND deleted=0),'岗位管理','/system/posts','briefcase-business','system:post:query','MENU',6,1 WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE path='/system/posts' AND deleted=0);
 INSERT INTO sys_menu(parent_id,name,path,icon,permission,type,sort_order,status) SELECT (SELECT id FROM sys_menu WHERE path='/system' AND deleted=0),'数据字典','/system/dictionaries','book-open','system:dictionary:query','MENU',7,1 WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE path='/system/dictionaries' AND deleted=0);
 INSERT INTO sys_menu(parent_id,name,path,icon,permission,type,sort_order,status) SELECT (SELECT id FROM sys_menu WHERE path='/system' AND deleted=0),'系统配置','/system/configs','settings-2','system:config:query','MENU',8,1 WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE path='/system/configs' AND deleted=0);
 INSERT INTO sys_menu(parent_id,name,path,icon,permission,type,sort_order,status) SELECT (SELECT id FROM sys_menu WHERE path='/system' AND deleted=0),'操作审计','/system/audit','clipboard-list','system:audit:query','MENU',9,1 WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE path='/system/audit' AND deleted=0);
@@ -300,7 +278,6 @@ UPDATE sys_menu SET parent_id=(SELECT id FROM (SELECT id,path,deleted FROM sys_m
 UPDATE sys_menu SET parent_id=(SELECT id FROM (SELECT id,path,deleted FROM sys_menu) menu_parent WHERE path='/system/roles' AND deleted=0) WHERE type='BUTTON' AND permission='system:role:write' AND parent_id IS NULL AND deleted=0;
 UPDATE sys_menu SET parent_id=(SELECT id FROM (SELECT id,path,deleted FROM sys_menu) menu_parent WHERE path='/system/menus' AND deleted=0) WHERE type='BUTTON' AND permission='system:menu:query' AND parent_id IS NULL AND deleted=0;
 UPDATE sys_menu SET parent_id=(SELECT id FROM (SELECT id,path,deleted FROM sys_menu) menu_parent WHERE path='/system/depts' AND deleted=0) WHERE type='BUTTON' AND permission='system:dept:query' AND parent_id IS NULL AND deleted=0;
-UPDATE sys_menu SET parent_id=(SELECT id FROM (SELECT id,path,deleted FROM sys_menu) menu_parent WHERE path='/system/posts' AND deleted=0) WHERE type='BUTTON' AND permission='system:post:query' AND parent_id IS NULL AND deleted=0;
 UPDATE sys_menu SET parent_id=(SELECT id FROM (SELECT id,path,deleted FROM sys_menu) menu_parent WHERE path='/system/dictionaries' AND deleted=0) WHERE type='BUTTON' AND permission='system:dictionary:query' AND parent_id IS NULL AND deleted=0;
 UPDATE sys_menu SET parent_id=(SELECT id FROM (SELECT id,path,deleted FROM sys_menu) menu_parent WHERE path='/system/configs' AND deleted=0) WHERE type='BUTTON' AND permission='system:config:query' AND parent_id IS NULL AND deleted=0;
 UPDATE sys_menu SET parent_id=(SELECT id FROM (SELECT id,path,deleted FROM sys_menu) menu_parent WHERE path='/system/audit' AND deleted=0) WHERE type='BUTTON' AND permission='system:audit:query' AND parent_id IS NULL AND deleted=0;
@@ -361,13 +338,11 @@ INSERT INTO sys_config(config_key,config_value,description) SELECT 'website.logo
 -- 演示组织及角色目录：不创建演示账号，不自动授予任何现有用户权限。
 INSERT INTO sys_dept(id,parent_id,name,sort_order,status) VALUES
 (1,NULL,'示例企业',1,1),(2,1,'综合管理部',1,1),(3,1,'技术研发部',2,1),(4,1,'业务运营部',3,1),(5,3,'平台开发组',1,1),(6,3,'质量保障组',2,1);
-INSERT INTO sys_post(id,name,code,status) VALUES
-(1,'部门负责人','DEPT_MANAGER',1),(2,'研发工程师','ENGINEER',1),(3,'运营专员','OPERATOR',1),(4,'审计专员','AUDITOR',1);
 INSERT INTO sys_role(id,name,code,status,data_scope,remark,built_in) VALUES
 (2,'部门负责人','DEPT_MANAGER',1,4,'示例角色，管理本部门及下级数据',FALSE),
 (3,'业务运营','BUSINESS_OPERATOR',1,3,'示例角色，处理本部门业务',FALSE),
 (4,'审计查看','AUDIT_VIEWER',1,5,'示例角色，只读操作审计',FALSE);
-INSERT INTO sys_role_menu(role_id,menu_id) VALUES (2,1),(2,6),(2,7),(2,12),(3,12),(3,18),(4,10);
+INSERT INTO sys_role_menu(role_id,menu_id) VALUES (2,1),(2,6),(2,12),(3,12),(4,10);
 CREATE INDEX idx_audit_trace ON sys_audit(trace_id);
 CREATE INDEX idx_audit_type_time ON sys_audit(operation_type,created_at);
 
@@ -386,7 +361,7 @@ CREATE TABLE message_task (
  pinned BOOLEAN NOT NULL DEFAULT FALSE COMMENT '是否在接收箱置顶',
  action_path VARCHAR(500) COMMENT '允许的系统内部业务页面路径',
  template_code VARCHAR(64) COMMENT '使用的模板编码，直接编写时为空',
- audience_json MEDIUMTEXT NOT NULL COMMENT '接收范围规则快照，用户部门角色岗位并集后排除',
+ audience_json MEDIUMTEXT NOT NULL COMMENT '接收范围规则快照，用户部门角色并集后排除',
  snapshot_hash VARCHAR(64) COMMENT '发布时接收人及内容版本指纹',
  status VARCHAR(32) NOT NULL COMMENT '发布生命周期状态，与个人阅读状态分离',
  scheduled_at TIMESTAMP(6) COMMENT '计划发送时间，上海时区',

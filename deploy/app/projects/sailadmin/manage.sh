@@ -198,8 +198,8 @@ init_db() {
     'MYSQL_PWD="$(cat /run/secrets/mysql_app_password)" exec mysql --default-character-set=utf8mb4 -usailadmin sail_admin' \
     < "$APP_DIR/base.sql"
   check_schema
-  [[ $(mysql_query "SELECT name FROM sys_post WHERE code='DEPT_MANAGER'") == '部门负责人' ]] || {
-    printf '岗位种子数据不是正确中文，请核对上传的 base.sql 编码。\n' >&2; exit 1;
+  [[ $(mysql_query "SELECT name FROM sys_role WHERE code='SUPER_ADMIN'") == '超级管理员' ]] || {
+    printf '角色种子数据不是正确中文，请核对上传的 base.sql 编码。\n' >&2; exit 1;
   }
   printf '全新 sail_admin 数据库已导入基础结构。\n'
 }
@@ -225,7 +225,7 @@ reset_db() {
   # 验证通过后再启动后端与 Nginx，管理员使用原首次密码重新初始化。
   docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" up -d --no-deps --no-build --force-recreate --wait sailadmin
   docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" up -d --no-deps --no-build --force-recreate --wait nginx
-  printf '数据库已重建，岗位名称编码检查通过；请重新登录并核对页面。\n'
+  printf '数据库已重建，角色名称编码检查通过；请重新登录并核对页面。\n'
 }
 
 # 数据服务可能在服务器重启后尚未运行，先等它们健康再查询表结构。

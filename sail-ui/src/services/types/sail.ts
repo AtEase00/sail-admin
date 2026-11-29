@@ -21,7 +21,6 @@ export interface UserInfo {
 export interface ProfileInfo {
   user: UserInfo
   department: string | null
-  posts: string[]
   createdAt: string | null
 }
 export interface MenuInfo {

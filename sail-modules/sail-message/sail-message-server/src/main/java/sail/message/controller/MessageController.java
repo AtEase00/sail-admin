@@ -73,7 +73,6 @@ public class MessageController {
                         java.util.List.of(),
                         java.util.List.of(),
                         java.util.List.of(),
-                        java.util.List.of(),
                         false,
                         false),
                 500);

@@ -198,7 +198,6 @@ class FrameworkIntegrationTest {
         String original = before.get("user").get("nickname").asString();
         long id = before.get("user").get("id").asLong();
         assertTrue(before.has("department"));
-        assertTrue(before.has("posts"));
         assertFalse(before.toString().contains("passwordHash"));
         assertEquals(400, call("PUT", "/api/system/auth/profile", "{\"nickname\":\"  \"}", token).statusCode());
         assertEquals(400, call("PUT", "/api/system/auth/profile",
@@ -794,7 +793,6 @@ class FrameworkIntegrationTest {
             messageDept,
             messageChild,
             messageRole,
-            messagePost,
             messageTask,
             messageAttachment;
     private static String messageAdmin, messageTokenA, messageTokenB;
@@ -844,8 +842,6 @@ class FrameworkIntegrationTest {
                         List.of(),
                         "roleIds",
                         List.of(),
-                        "postIds",
-                        List.of(),
                         "excludedIds",
                         List.of(),
                         "includeChildren",
@@ -886,7 +882,7 @@ class FrameworkIntegrationTest {
     @Order(20)
     void messageAudienceUnionSnapshotAndDraftConcurrency() throws Exception {
         messageAdmin = login("admin", "SailTestOnly!2026");
-        // 覆盖用户、部门下级、角色、岗位并集与排除，不依赖前端传最终人员清单。
+        // 覆盖用户、部门下级、角色并集与排除，不依赖前端传最终人员清单。
         messageDept =
                 data(call(
                                 "POST",
@@ -922,13 +918,6 @@ class FrameworkIntegrationTest {
                                 "{\"name\":\"消息接收范围\",\"code\":\"MESSAGE_AUDIENCE\",\"status\":1,\"dataScope\":5}",
                                 messageAdmin))
                         .asLong();
-        messagePost =
-                data(call(
-                                "POST",
-                                "/api/system/posts",
-                                "{\"name\":\"消息验收岗位\",\"code\":\"MESSAGE_POST\",\"status\":1}",
-                                messageAdmin))
-                        .asLong();
         for (long id : List.of(messageUserB, messageUserC))
             data(
                     call(
@@ -936,12 +925,6 @@ class FrameworkIntegrationTest {
                             "/api/system/users/" + id + "/roles",
                             json.writeValueAsString(Map.of("ids", List.of(messageRole))),
                             messageAdmin));
-        data(
-                call(
-                        "PUT",
-                        "/api/system/users/" + messageUserC + "/posts",
-                        json.writeValueAsString(Map.of("ids", List.of(messagePost))),
-                        messageAdmin));
         Map<String, Object> draft = messageDraft(List.of(messageUserA));
         draft.put(
                 "audience",
@@ -952,8 +935,6 @@ class FrameworkIntegrationTest {
                         List.of(messageDept),
                         "roleIds",
                         List.of(messageRole),
-                        "postIds",
-                        List.of(messagePost),
                         "excludedIds",
                         List.of(messageUserC),
                         "includeChildren",
@@ -1188,8 +1169,6 @@ class FrameworkIntegrationTest {
                         "deptIds",
                         List.of(),
                         "roleIds",
-                        List.of(),
-                        "postIds",
                         List.of(),
                         "excludedIds",
                         List.of(),

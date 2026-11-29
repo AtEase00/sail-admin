@@ -154,9 +154,7 @@ onDeactivated(() => {
           <MoreHorizontal class="size-4" />
         </Button>
       </DropdownMenuTrigger><DropdownMenuContent align="end">
-        <DropdownMenuItem @select="edit('posts', '分配岗位')">
-          分配岗位
-        </DropdownMenuItem><DropdownMenuItem @select="edit('password', '重置密码')">
+        <DropdownMenuItem @select="edit('password', '重置密码')">
           重置密码
         </DropdownMenuItem><DropdownMenuItem @select="edit('sessions', '登录会话')">
           登录会话

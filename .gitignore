@@ -16,5 +16,4 @@ logs/
 /deploy/app/projects/sailadmin/sail-server-1.0.0.jar
 /deploy/app/projects/sailadmin/base.sql
 /deploy/app/projects/.deploy.lock
-docs/screenshots/
 output/playwright/

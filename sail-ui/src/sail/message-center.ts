@@ -4,10 +4,10 @@ import { apiFetch, request } from '@/lib/api-client'
 import { createBrowserUuid } from '@/sail/browser-uuid'
 
 /** 接收范围只保存真实编号，最终收件人由后端解析。 */
-export interface MessageAudience { userIds: number[], deptIds: number[], roleIds: number[], postIds: number[], excludedIds: number[], includeChildren: boolean, all: boolean }
+export interface MessageAudience { userIds: number[], deptIds: number[], roleIds: number[], excludedIds: number[], includeChildren: boolean, all: boolean }
 export interface MessagePerson { id: number, username: string, nickname: string, deptId: number | null, deptName: string | null }
 export interface AudienceOption { id: number, name: string, parentId: number | null }
-export interface AudienceOptions { departments: AudienceOption[], roles: AudienceOption[], posts: AudienceOption[] }
+export interface AudienceOptions { departments: AudienceOption[], roles: AudienceOption[] }
 export interface MessageAttachment { fileId: number, name: string, contentType: string, fileSize: number }
 export interface MessageStatistics { total: number, delivered: number, pending: number, failed: number, skipped: number, readCount: number, confirmed: number }
 export interface MessageDraft {
@@ -36,7 +36,7 @@ export interface AudiencePreview { count: number, fingerprint: string, version: 
 
 /** 创建新的幂等键；复制消息时必须生成新键。 */
 export function newMessageDraft(): MessageDraft {
-  return { requestKey: createBrowserUuid(), version: 0, title: '', content: '', category: 'NOTICE', priority: 'NORMAL', requireConfirmation: false, displayMode: 'INBOX', pinned: false, scheduledAt: null, expiresAt: null, actionPath: null, audience: { userIds: [], deptIds: [], roleIds: [], postIds: [], excludedIds: [], includeChildren: true, all: false }, attachmentIds: [], templateCode: null }
+  return { requestKey: createBrowserUuid(), version: 0, title: '', content: '', category: 'NOTICE', priority: 'NORMAL', requireConfirmation: false, displayMode: 'INBOX', pinned: false, scheduledAt: null, expiresAt: null, actionPath: null, audience: { userIds: [], deptIds: [], roleIds: [], excludedIds: [], includeChildren: true, all: false }, attachmentIds: [], templateCode: null }
 }
 /** 复制只沿用可编辑内容，移除旧版本及客户端创建键。 */
 export function copyMessageDraft(task: MessageTask): MessageDraft {
@@ -44,7 +44,7 @@ export function copyMessageDraft(task: MessageTask): MessageDraft {
 }
 /** Vue 响应式对象通过明确业务字段复制，避免 structuredClone 无法处理 Proxy。 */
 export function cloneAudience(value: MessageAudience): MessageAudience {
-  return { userIds: [...value.userIds], deptIds: [...value.deptIds], roleIds: [...value.roleIds], postIds: [...value.postIds], excludedIds: [...value.excludedIds], includeChildren: value.includeChildren, all: value.all }
+  return { userIds: [...value.userIds], deptIds: [...value.deptIds], roleIds: [...value.roleIds], excludedIds: [...value.excludedIds], includeChildren: value.includeChildren, all: value.all }
 }
 /** 只输出受支持的正文结构；图片地址必须在鉴权读取后由组件填充。 */
 export function sanitizeMessageHtml(html: string): string {

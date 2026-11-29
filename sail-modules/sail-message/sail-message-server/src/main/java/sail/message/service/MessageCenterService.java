@@ -80,7 +80,7 @@ public class MessageCenterService implements FileReferenceGuard {
         if (StrUtil.isNotBlank(input.actionPath())
                 && !input.actionPath()
                         .matches(
-                                "^/(?:dashboard|system/(?:users|roles|menus|depts|posts|dictionaries|configs|audit)|messages(?:/(?:history|templates|send))?|files)(?:\\?[a-zA-Z0-9_.%=&-]*)?$"))
+                                "^/(?:dashboard|system/(?:users|roles|menus|depts|dictionaries|configs|audit)|messages(?:/(?:history|templates|send))?|files)(?:\\?[a-zA-Z0-9_.%=&-]*)?$"))
             throw new BusinessException("业务入口必须是支持的系统内部页面");
         var scheduled = parseTime(input.scheduledAt());
         var expires = parseTime(input.expiresAt());

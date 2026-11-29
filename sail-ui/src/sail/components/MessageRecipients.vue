@@ -30,7 +30,7 @@ const dept = ref<number>()
 const loading = ref(false)
 const error = useMessageError()
 const rows = ref<MessagePerson[]>([])
-const options = ref<AudienceOptions>({ departments: [], roles: [], posts: [] })
+const options = ref<AudienceOptions>({ departments: [], roles: [] })
 const people = reactive(new Map<number, MessagePerson>())
 const local = ref<MessageAudience>(cloneAudience(model.value))
 let revision = 0
@@ -57,8 +57,6 @@ const summary = computed(() => {
     names.push(`${value.deptIds.length} 个部门${value.includeChildren ? '（含下级）' : ''}`)
   if (value.roleIds.length)
     names.push(`${value.roleIds.length} 个角色`)
-  if (value.postIds.length)
-    names.push(`${value.postIds.length} 个岗位`)
   return names.length ? `${names.join('、')}${value.excludedIds.length ? `，排除 ${value.excludedIds.length} 人` : ''}` : '尚未选择接收范围'
 })
 /** 打开后独立编辑，取消不污染发布表单中的范围。 */
@@ -132,7 +130,6 @@ watch(dept, search)
         <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <label class="space-y-2"><span class="block text-xs font-medium">指定部门</span><TreeSelect v-model:value="local.deptIds" class="w-full" :tree-data="tree" multiple :tree-checkable="false" placeholder="选择部门" allow-clear :max-tag-count="2" :dropdown-style="{ maxHeight: '320px' }" /><ACheckbox v-model:checked="local.includeChildren" class="!mt-2 text-xs">包含下级部门</ACheckbox></label>
           <label class="space-y-2"><span class="block text-xs font-medium">指定角色</span><ASelect v-model:value="local.roleIds" class="w-full" mode="multiple" :options="options.roles.map(item => ({ value: item.id, label: item.name }))" placeholder="选择角色" :max-tag-count="2" allow-clear /></label>
-          <label class="space-y-2"><span class="block text-xs font-medium">指定岗位</span><ASelect v-model:value="local.postIds" class="w-full" mode="multiple" :options="options.posts.map(item => ({ value: item.id, label: item.name }))" placeholder="选择岗位" :max-tag-count="2" allow-clear /></label>
           <div v-if="auth.can('message:send:all')" class="flex items-center justify-between rounded border bg-muted/20 px-3">
             <span class="text-sm">发送给全体用户</span><ASwitch v-model:checked="local.all" aria-label="发送给全体用户" />
           </div>

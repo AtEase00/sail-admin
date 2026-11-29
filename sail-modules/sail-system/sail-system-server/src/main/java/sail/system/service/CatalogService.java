@@ -28,7 +28,6 @@ public class CatalogService {
     private final SysRoleMapper roles;
     private final SysMenuMapper menus;
     private final SysDeptMapper depts;
-    private final SysPostMapper posts;
     private final SysDictionaryMapper dictionaries;
     private final SysDictionaryTypeMapper dictionaryTypes;
     private final SysConfigMapper configs;
@@ -201,39 +200,6 @@ public class CatalogService {
     }
 
     /** 目录内部调用使用完整集合，管理页面显式传入真实 SQL 筛选条件。 */
-    public List<SysPost> posts() {
-        return posts(new ListQuery());
-    }
-
-    /** 在数据库过滤业务字段，不在前端隐藏不匹配记录。 */
-    public List<SysPost> posts(ListQuery query) {
-        var wrapper = DirectoryQueries.<SysPost>from(query);
-        wrapper.and(
-                StrUtil.isNotBlank(query.getKeyword()),
-                q -> q.like("name", query.getKeyword()).or().like("code", query.getKeyword()));
-        var status = query.enabledStatus();
-        wrapper.eq(status != null, "status", status);
-        return posts.selectList(wrapper.orderByAsc("id"));
-    }
-
-    public long post(Long id, SystemRequests.Post v) {
-        SysPost e = id == null ? new SysPost() : posts.selectById(id);
-        if (e == null) throw new BusinessException("岗位不存在");
-        // 采用稳定岗位编码供后续业务引用。
-        if (posts.selectCount(
-                        Wrappers.<SysPost>lambdaQuery()
-                                .eq(SysPost::getCode, v.code())
-                                .ne(id != null, SysPost::getId, id))
-                > 0) throw new BusinessException("岗位编码已存在");
-        e.setName(v.name());
-        e.setCode(v.code());
-        e.setStatus(v.status());
-        if (id == null) posts.insert(e);
-        else posts.updateById(e);
-        return e.getId();
-    }
-
-    /** 目录内部调用使用完整集合，管理页面显式传入真实 SQL 筛选条件。 */
     public List<SysDictionary> dictionaries() {
         return dictionaries(new ListQuery());
     }
@@ -348,12 +314,6 @@ public class CatalogService {
             level = parents.isEmpty() ? List.of() : mapper.selectByIds(parents);
         }
         return new ArrayList<>(result.values());
-    }
-
-    public void deletePost(long id) {
-        // 有岗位关联时先解除关系，防止删除仍使用的组织资料。
-        if (relations.postReferences(id) > 0) throw new BusinessException("岗位仍有关联用户");
-        posts.deleteById(id);
     }
 
     public void deleteDictionary(long id) {

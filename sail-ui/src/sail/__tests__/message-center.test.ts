@@ -25,7 +25,7 @@ describe('消息正文及发布边界', () => {
     expect(html).not.toMatch(/onclick|onerror|javascript:|<script|src=/)
   })
   it('响应式收件范围独立复制，取消选择不修改已保存表单', () => {
-    const audience = reactive({ userIds: [1], deptIds: [2], roleIds: [], postIds: [], excludedIds: [3], all: false, includeChildren: true })
+    const audience = reactive({ userIds: [1], deptIds: [2], roleIds: [], excludedIds: [3], all: false, includeChildren: true })
     const copy = cloneAudience(audience)
     copy.userIds.push(4)
     copy.excludedIds.splice(0)

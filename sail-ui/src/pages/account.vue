@@ -135,12 +135,6 @@ onDeactivated(clearPasswords)
             <dd>{{ loading ? '加载中…' : profile ? (profile.department || '未分配部门') : '暂不可用' }}</dd>
           </div>
           <div>
-            <dt class="mb-1 text-xs text-muted-foreground">
-              当前岗位
-            </dt>
-            <dd>{{ loading ? '加载中…' : profile ? (profile.posts.join('、') || '未分配岗位') : '暂不可用' }}</dd>
-          </div>
-          <div>
             <dt class="mb-2 text-xs text-muted-foreground">
               当前角色
             </dt>

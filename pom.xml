@@ -18,7 +18,6 @@
         <module>sail-framework</module>
         <module>sail-modules</module>
         <module>sail-server</module>
-        <module>sail-gateway</module>
     </modules>
     <dependencyManagement>
         <dependencies>

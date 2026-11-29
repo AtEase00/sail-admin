@@ -22,7 +22,6 @@ import sail.system.vo.UserView;
 public class UserService {
     private final SysUserMapper users;
     private final SysDeptMapper depts;
-    private final SysPostMapper posts;
     private final PermissionMapper relations;
     private final UserCredentialService credentials;
     private final RbacService rbac;
@@ -59,12 +58,9 @@ public class UserService {
         long id = StpUtil.getLoginIdAsLong();
         SysUser user = users.selectById(id);
         SysDept dept = user.getDeptId() == null ? null : depts.selectById(user.getDeptId());
-        var postIds = relations.postIds(id);
-        var names = postIds.isEmpty() ? java.util.List.<String>of()
-                : posts.selectByIds(postIds).stream()
-                        .filter(post -> post.getStatus() == 1).map(SysPost::getName).toList();
+        // 个人资料只读取当前账号及其所属部门。
         return new sail.system.vo.ProfileView(UserView.from(user),
-                dept == null ? null : dept.getName(), names, user.getCreatedAt());
+                dept == null ? null : dept.getName(), user.getCreatedAt());
     }
 
     public UserView updateProfile(SystemRequests.Profile input) {
@@ -149,19 +145,7 @@ public class UserService {
         users.deleteById(id);
         credentials.delete(id);
         relations.clearUserRoles(id);
-        relations.clearUserPosts(id);
         StpUtil.kickout(id);
-    }
-
-    @Transactional
-    public void assignPosts(long id, java.util.List<Long> ids) {
-        rbac.checkUserAccess(id);
-        ids = ids.stream().distinct().toList();
-        if (!ids.isEmpty() && posts.selectByIds(ids).size() != ids.size())
-            throw new BusinessException("存在无效岗位");
-        // 岗位关系使用批量写入。
-        relations.clearUserPosts(id);
-        if (!ids.isEmpty()) relations.userPosts(id, ids);
     }
 
     private void checkDept(Long id) {

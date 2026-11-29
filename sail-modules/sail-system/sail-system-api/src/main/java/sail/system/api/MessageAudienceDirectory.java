@@ -11,7 +11,6 @@ public interface MessageAudienceDirectory {
             List<Long> userIds,
             List<Long> deptIds,
             List<Long> roleIds,
-            List<Long> postIds,
             List<Long> excludedIds,
             boolean includeChildren,
             boolean all) {}

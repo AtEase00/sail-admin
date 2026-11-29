@@ -21,13 +21,12 @@ public final class MessageCenterRequests {
             @NotNull @Size(max = 2000) List<@NotNull @Positive Long> userIds,
             @NotNull @Size(max = 500) List<@NotNull @Positive Long> deptIds,
             @NotNull @Size(max = 500) List<@NotNull @Positive Long> roleIds,
-            @NotNull @Size(max = 500) List<@NotNull @Positive Long> postIds,
             @NotNull @Size(max = 2000) List<@NotNull @Positive Long> excludedIds,
             boolean includeChildren,
             boolean all) {
         /** 转换为跨模块解析契约，语义和编号均保持原样。 */
         public Scope scope() {
-            return new Scope(userIds, deptIds, roleIds, postIds, excludedIds, includeChildren, all);
+            return new Scope(userIds, deptIds, roleIds, excludedIds, includeChildren, all);
         }
     }
 

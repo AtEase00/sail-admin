@@ -5,7 +5,6 @@ export const navigation = [
   { title: '角色授权', path: '/system/roles', permission: 'system:role:query', group: '系统管理' },
   { title: '菜单权限', path: '/system/menus', permission: 'system:menu:query', group: '系统管理' },
   { title: '部门管理', path: '/system/depts', permission: 'system:dept:query', group: '系统管理' },
-  { title: '岗位管理', path: '/system/posts', permission: 'system:post:query', group: '系统管理' },
   {
     title: '数据字典',
     path: '/system/dictionaries',

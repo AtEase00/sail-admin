@@ -50,7 +50,7 @@ public class MessageCenterController {
     }
 
     /**
-     * 可选部门、角色、岗位不超出当前可接触人群。
+     * 可选部门、角色不超出当前可接触人群。
      */
     @GetMapping("/audience/options")
     @SaCheckPermission("message:send")
@@ -64,7 +64,7 @@ public class MessageCenterController {
     @PostMapping("/audience/selected")
     @SaCheckPermission("message:send")
     public ApiResult<?> selected(@RequestBody @jakarta.validation.constraints.Size(max = 4000) List<@jakarta.validation.constraints.NotNull @jakarta.validation.constraints.Positive Long> ids) {
-        return ApiResult.ok(ids.isEmpty() ? List.of() : directory.resolve(new MessageAudienceDirectory.Scope(ids, List.of(), List.of(), List.of(), List.of(), false, false), 4000));
+        return ApiResult.ok(ids.isEmpty() ? List.of() : directory.resolve(new MessageAudienceDirectory.Scope(ids, List.of(), List.of(), List.of(), false, false), 4000));
     }
 
     /**

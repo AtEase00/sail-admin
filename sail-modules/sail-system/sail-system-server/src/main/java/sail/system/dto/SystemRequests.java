@@ -79,12 +79,6 @@ public final class SystemRequests {
             @NotNull Integer sortOrder,
             @NotNull @Min(0) @Max(1) Integer status) {}
 
-    /** 岗位资料。 */
-    public record Post(
-            @NotBlank @Size(max = 64) String name,
-            @NotBlank @Size(max = 64) String code,
-            @NotNull @Min(0) @Max(1) Integer status) {}
-
     /** 字典项。 */
     public record Dictionary(
             @NotBlank @Size(max = 64) String typeCode,

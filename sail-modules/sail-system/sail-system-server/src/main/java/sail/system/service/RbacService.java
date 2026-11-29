@@ -46,12 +46,6 @@ public class RbacService implements PermissionProvider {
         return relations.roleIds(userId);
     }
 
-    public List<Long> postIds(long userId) {
-        // 岗位关系只允许在当前操作者可见的用户范围内读取。
-        checkUserAccess(userId);
-        return relations.postIds(userId);
-    }
-
     public List<Long> menuIds(long roleId) {
         // 仅返回授权关系编号，目录信息由目录服务提供。
         return relations.menuIds(roleId);

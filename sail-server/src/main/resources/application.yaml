@@ -78,6 +78,10 @@ sail:
   redis:
     legacy-compatible: false
 logging:
+  level:
+    # 默认关闭第三方组件日志，仅启用本项目包下的日志。
+    root: 'OFF'
+    sail: INFO
   file:
     name: ./logs/sail-admin.log
   logback:

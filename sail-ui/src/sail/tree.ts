@@ -15,7 +15,6 @@ const permissionGroups: Record<string, string> = {
   role: '角色管理',
   menu: '菜单管理',
   dept: '部门管理',
-  post: '岗位管理',
   dictionary: '数据字典',
   config: '系统参数',
   audit: '操作审计',
