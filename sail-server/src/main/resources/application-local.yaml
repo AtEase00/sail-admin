@@ -16,6 +16,10 @@ spring:
       password: ''
       database: 0
 sail:
+  transport:
+    # 固定 RSA 密钥从本机环境变量读取；未提供时接口加密保持未就绪。
+    public-key: ${SAIL_API_PUBLIC_KEY:}
+    private-key: ${SAIL_API_PRIVATE_KEY:}
   web:
     # 开发控制台输出请求方法、路径、响应状态和耗时，与 SQL 共用追踪号。
     request-log-enabled: true

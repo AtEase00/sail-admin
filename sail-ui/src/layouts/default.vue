@@ -5,6 +5,7 @@ import { useRoute } from 'vue-router'
 
 import { Button } from '@/components/ui/button'
 import { SidebarInset, SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar'
+import { demoEnvironment } from '@/lib/api-transport'
 import AppSidebar from '@/sail/components/AppSidebar.vue'
 import MessageAnnouncements from '@/sail/components/MessageAnnouncements.vue'
 import MessageBell from '@/sail/components/MessageBell.vue'
@@ -16,12 +17,14 @@ import { useMessageFeed } from '@/sail/use-message-feed'
 import { useWorkspaceTabs } from '@/sail/use-workspace-tabs'
 import { useAuthStore } from '@/stores/auth'
 import { useDictionaryStore } from '@/stores/dictionaries'
+import { useThemeStore } from '@/stores/theme'
 import { useWebsiteStore } from '@/stores/website'
 
 const route = useRoute()
 const auth = useAuthStore()
 const dictionaries = useDictionaryStore()
 const website = useWebsiteStore()
+const theme = useThemeStore()
 /** 共享展示资料随配置修改同步更新，避免每个表格独立请求同一份字典。 */
 function reloadDictionaries() {
   void dictionaries.load()
@@ -65,7 +68,7 @@ onBeforeUnmount(() => document.removeEventListener('keydown', exitFocus))
     <MessageAnnouncements />
     <AppSidebar />
     <SidebarInset class="min-w-0 bg-(--workspace-background)">
-      <div class="sticky top-0 z-30 bg-background">
+      <div class="sticky top-0 z-30 shrink-0 bg-background">
         <header class="flex h-12 shrink-0 items-center gap-2 border-b bg-background px-3 md:px-5">
           <SidebarTrigger aria-label="展开或收起侧栏" />
           <div class="mx-1 h-4 w-px bg-border" />
@@ -75,6 +78,7 @@ onBeforeUnmount(() => document.removeEventListener('keydown', exitFocus))
             </RouterLink><ChevronRight class="hidden size-3 text-muted-foreground sm:inline" /><span class="truncate font-medium">{{ route.meta.title ?? '工作台' }}</span>
           </nav>
           <div class="ml-auto flex items-center gap-1">
+            <span v-if="demoEnvironment" class="mr-2 rounded-md bg-muted px-2 py-1 text-xs text-muted-foreground">演示环境 · 只读</span>
             <Button variant="ghost" size="icon" class="size-8" aria-label="刷新当前页面" @click="workspace.refresh()">
               <RefreshCw class="size-4" />
             </Button>
@@ -88,9 +92,9 @@ onBeforeUnmount(() => document.removeEventListener('keydown', exitFocus))
             </div>
           </div>
         </header>
-        <WorkspaceTabs :tabs="workspace.tabs.value" @close="workspace.close" @refresh="workspace.refresh" @group="workspace.closeGroup" />
+        <WorkspaceTabs v-if="theme.showWorkspaceTabs" :tabs="workspace.tabs.value" @close="workspace.close" @refresh="workspace.refresh" @group="workspace.closeGroup" />
       </div>
-      <main class="min-w-0 flex-1 p-3 md:p-5">
+      <main class="sail-workspace min-h-0 min-w-0 flex-1 overflow-auto p-3 md:p-5">
         <RouterView v-slot="{ Component, route: pageRoute }">
           <Transition name="sail-page" mode="out-in">
             <KeepAlive :include="workspace.cacheNames.value">
@@ -104,6 +108,33 @@ onBeforeUnmount(() => document.removeEventListener('keydown', exitFocus))
 </template>
 
 <style>
+/* 工作区占满视口；列表页逐层分配剩余高度，普通详情页仍自然滚动。 */
+.sail-shell {
+  height: 100dvh;
+  min-height: 0;
+  overflow: hidden;
+}
+.sail-shell > [data-slot='sidebar-inset'] {
+  min-height: 0;
+}
+.sail-page-view:has(.sail-list, .sail-data-table) {
+  display: flex;
+  min-height: 100%;
+  height: 100%;
+  flex-direction: column;
+}
+.sail-page-view :where(div, section):has(.sail-list, .sail-data-table) {
+  min-height: 0;
+  min-width: 0;
+  flex: 1;
+}
+.sail-page-view :where(div, section):has(.sail-list, .sail-data-table):not(.grid) {
+  display: flex;
+  flex-direction: column;
+}
+.sail-page-view > .grid:has(.sail-list, .sail-data-table) {
+  align-items: stretch;
+}
 .sail-shell[data-focus='true'] > [data-slot='sidebar'] {
   display: none;
 }

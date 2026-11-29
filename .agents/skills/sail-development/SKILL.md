@@ -1,0 +1,25 @@
+---
+name: sail-development
+description: Apply Sail Admin project development and verification constraints when changing frontend or backend source, build configuration, or project skills in this repository.
+---
+
+# Sail Admin 开发规则
+
+## Markdown 文档约束
+
+- 除非用户明确要求创建或修改 Markdown 文档，否则不得新增、修改、恢复或生成 `.md` 文档；不要为了说明实现、配置、部署或验证过程而自行编写文档。
+- 用户明确要求删除文档时，删除其指定的文档；不得顺带改动其他 Markdown 文件。
+- 本规则不阻止用户明确要求更新开发 skill 或其他 Markdown 规则文件。
+
+## 禁止测试（用户明确要求，项目强制约定）
+
+- 禁止新增、修改、恢复或运行任何测试代码，包括 Java 测试类、单元测试、集成测试、组件测试、端到端测试、测试夹具及测试专用辅助代码。
+- 禁止安装或重新引入测试框架、测试依赖、测试命令、覆盖率配置及 CI 测试步骤。
+- 核心逻辑、公共组件、缺陷修复和重构均遵循本规则；不得因其他技能或旧文档建议而补写测试。
+- 只有用户明确变更此规则后才能调整测试政策；不能自行假定存在例外。
+
+## 允许的验证
+
+- 前端：源码审查、静态检查、类型检查、执行 pnpm lint:fix 和 pnpm build。
+- 后端：源码审查、静态检查、编译及打包；Maven 使用 -Dmaven.test.skip=true，跳过测试编译与执行。
+- 完成后如实说明实际执行的检查及其结果，不将编译或构建成功表述为测试通过。

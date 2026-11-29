@@ -14,6 +14,7 @@ import { request } from '@/lib/api-client'
 import { errorMessage, message as feedback } from '@/lib/message'
 import AdvancedTable from '@/sail/components/AdvancedTable.vue'
 import ListPagination from '@/sail/components/ListPagination.vue'
+import ListState from '@/sail/components/ListState.vue'
 import QueryBar from '@/sail/components/QueryBar.vue'
 import { jobSources, jobStates, jobTime } from '@/sail/jobs'
 import { useListView } from '@/sail/use-list-view'
@@ -223,7 +224,7 @@ onBeforeUnmount(deactivate)
             </tr>
             <tr v-if="!rows.length">
               <td :colspan="columns.length + 1" class="py-14 text-center text-muted-foreground">
-                {{ busy ? '正在加载记录…' : '暂无符合条件的执行记录' }}
+                <ListState :loading="busy" :error="error" />
               </td>
             </tr>
           </tbody>

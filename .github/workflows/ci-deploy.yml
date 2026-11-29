@@ -35,7 +35,7 @@ jobs:
           package_json_file: sail-ui/package.json
           cache: true
           cache_dependency_path: sail-ui/pnpm-lock.yaml
-      - name: Test and package backend
+      - name: Compile and package backend
         run: |
           maven_url=https://repo.maven.apache.org/maven2/org/apache/maven/apache-maven/3.9.11/apache-maven-3.9.11-bin.tar.gz
           maven_archive="$RUNNER_TEMP/maven.tar.gz"
@@ -43,15 +43,14 @@ jobs:
           maven_checksum=$(curl -fsSL --retry 3 "$maven_url.sha512")
           printf '%s  %s\n' "$maven_checksum" "$maven_archive" | sha512sum -c
           tar -xzf "$maven_archive" -C "$RUNNER_TEMP"
-          "$RUNNER_TEMP/apache-maven-3.9.11/bin/mvn" -B -s .mvn/settings.xml clean verify
-      - name: Test and build frontend
+          "$RUNNER_TEMP/apache-maven-3.9.11/bin/mvn" -B -s .mvn/settings.xml -Dmaven.test.skip=true clean package
+      - name: Build frontend
         working-directory: sail-ui
         env:
           VITE_SERVER_API_URL: ''
           VITE_SERVER_API_PREFIX: /api
         run: |
           pnpm install --frozen-lockfile
-          pnpm test:run
           pnpm build
       - name: Create release archive
         run: |

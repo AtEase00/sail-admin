@@ -3,6 +3,7 @@ import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 
 import { useMessageError } from '@/composables/use-message-error'
 import { request } from '@/lib/api-client'
+import { demoEnvironment } from '@/lib/api-transport'
 import { errorMessage } from '@/lib/message'
 
 import MessageDetail from './MessageDetail.vue'
@@ -19,6 +20,9 @@ async function presented(id: number) {
   if (shown.has(id))
     return
   shown.add(id)
+  // 演示模式只在当前会话标记已展示，不提交持久化回执。
+  if (demoEnvironment.value)
+    return
   pendingReceipts.add(id)
   await acknowledge()
 }

@@ -133,6 +133,8 @@ not benefit from a premature universal adapter.
 
 ## Verification
 
+本项目禁止新增、修改、恢复或运行测试代码，禁止引入测试依赖、测试配置或测试脚本。以下检查项仅通过源码审查、静态检查、类型检查及构建核对，不能据此编写或运行测试。
+
 For a server-paginated table, verify at least:
 
 - first page request and page-index conversion;

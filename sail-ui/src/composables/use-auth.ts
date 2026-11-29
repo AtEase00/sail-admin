@@ -11,6 +11,17 @@ export function useAuth() {
   const auth = useAuthStore()
   const loading = ref(false)
   /** 登录成功后只回到站内允许访问的路径。 */
+  async function continueToApp() {
+    const target = router.currentRoute.value.query.redirect
+    await router.replace(
+      typeof target === 'string'
+      && target.startsWith('/')
+      && !target.startsWith('//')
+      && !target.startsWith('/auth')
+        ? target
+        : '/dashboard',
+    )
+  }
   async function login(credentials?: LoginRequest) {
     if (!credentials)
       throw new Error('必须填写真实账号和密码')
@@ -18,16 +29,24 @@ export function useAuth() {
       return
     loading.value = true
     try {
-      await auth.signIn(credentials)
-      const target = router.currentRoute.value.query.redirect
-      await router.replace(
-        typeof target === 'string'
-        && target.startsWith('/')
-        && !target.startsWith('//')
-        && !target.startsWith('/auth')
-          ? target
-          : '/dashboard',
-      )
+      const result = await auth.signIn(credentials)
+      if (result.requiresTotpEnrollment)
+        return result
+      await continueToApp()
+      return result
+    }
+    finally {
+      loading.value = false
+    }
+  }
+  /** 绑定完成后登录并进入站内目标页面。 */
+  async function completeEnrollment(enrollmentToken: string, code: string) {
+    if (loading.value)
+      return
+    loading.value = true
+    try {
+      await auth.completeEnrollment(enrollmentToken, code)
+      await continueToApp()
     }
     finally {
       loading.value = false
@@ -42,5 +61,5 @@ export function useAuth() {
   function toHome() {
     return router.push('/dashboard')
   }
-  return { login, logout, toHome, loading }
+  return { login, completeEnrollment, logout, toHome, loading }
 }

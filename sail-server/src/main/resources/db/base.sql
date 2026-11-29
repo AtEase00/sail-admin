@@ -1,11 +1,11 @@
 -- Sail Admin MySQL 8.4 基础脚本：仅由操作者对新建空库手工导入，不由应用自动执行。
 -- 逻辑删除统一为 deleted=0；删除时 SET deleted=id，不使用布尔值或时间戳代替。
--- MySQL 不允许 CHECK 引用 AUTO_INCREMENT 列，因此该等值规则由应用删除语句保证。
+-- 系统主键由应用侧雪花算法生成；逻辑删除值由应用删除语句保证。
 -- Sail Admin 初始业务结构；用户密码由首次启动参数生成，不在脚本内提供默认密码。
 SET NAMES utf8mb4;
 
 CREATE TABLE sys_audit (
-    `id` BIGINT AUTO_INCREMENT PRIMARY KEY COMMENT '主键编号',
+    `id` BIGINT PRIMARY KEY COMMENT '主键编号',
     `created_at` TIMESTAMP(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) COMMENT '创建时间，上海时区',
     `updated_at` TIMESTAMP(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) COMMENT '最近更新时间，上海时区',
     `user_id` BIGINT COMMENT '用户编号',
@@ -26,17 +26,17 @@ CREATE TABLE sys_audit (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='登录与操作审计记录';
 
 CREATE TABLE sys_config (
-    `id` BIGINT AUTO_INCREMENT PRIMARY KEY COMMENT '主键编号',
+    `id` BIGINT PRIMARY KEY COMMENT '主键编号',
     `created_at` TIMESTAMP(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) COMMENT '创建时间，上海时区',
     `updated_at` TIMESTAMP(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) COMMENT '最近更新时间，上海时区',
     `config_key` VARCHAR(255) COMMENT '系统参数键',
-    `config_value` VARCHAR(2000) COMMENT '系统参数值',
-    `description` VARCHAR(255) COMMENT '说明',
+    `config_value` JSON NOT NULL COMMENT '按系统分组保存的 JSON 配置',
+    `description` VARCHAR(255) COMMENT '配置分组说明',
     `deleted` BIGINT NOT NULL DEFAULT 0 COMMENT '逻辑删除标记：0未删除，删除后等于本行主键id'
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='系统非敏感参数';
 
 CREATE TABLE sys_dept (
-    `id` BIGINT AUTO_INCREMENT PRIMARY KEY COMMENT '主键编号',
+    `id` BIGINT PRIMARY KEY COMMENT '主键编号',
     `created_at` TIMESTAMP(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) COMMENT '创建时间，上海时区',
     `updated_at` TIMESTAMP(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) COMMENT '最近更新时间，上海时区',
     `parent_id` BIGINT COMMENT '父节点编号，根节点为空',
@@ -47,7 +47,7 @@ CREATE TABLE sys_dept (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='部门组织树';
 
 CREATE TABLE sys_dictionary_type (
-    `id` BIGINT AUTO_INCREMENT PRIMARY KEY COMMENT '字典类型主键编号',
+    `id` BIGINT PRIMARY KEY COMMENT '字典类型主键编号',
     `created_at` TIMESTAMP(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) COMMENT '创建时间，上海时区',
     `updated_at` TIMESTAMP(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) COMMENT '更新时间，上海时区',
     `code` VARCHAR(64) NOT NULL COMMENT '稳定字典类型编码',
@@ -60,7 +60,7 @@ CREATE TABLE sys_dictionary_type (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='系统字典类型';
 
 CREATE TABLE sys_dictionary (
-    `id` BIGINT AUTO_INCREMENT PRIMARY KEY COMMENT '主键编号',
+    `id` BIGINT PRIMARY KEY COMMENT '主键编号',
     `created_at` TIMESTAMP(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) COMMENT '创建时间，上海时区',
     `updated_at` TIMESTAMP(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) COMMENT '最近更新时间，上海时区',
     `color` VARCHAR(32) NOT NULL DEFAULT 'default' COMMENT '标签色：default、success、warning、error、processing',
@@ -76,7 +76,7 @@ CREATE TABLE sys_dictionary (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='系统字典项';
 
 CREATE TABLE sys_menu (
-    `id` BIGINT AUTO_INCREMENT PRIMARY KEY COMMENT '主键编号',
+    `id` BIGINT PRIMARY KEY COMMENT '主键编号',
     `created_at` TIMESTAMP(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) COMMENT '创建时间，上海时区',
     `updated_at` TIMESTAMP(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) COMMENT '最近更新时间，上海时区',
     `parent_id` BIGINT COMMENT '父节点编号，根节点为空',
@@ -91,7 +91,7 @@ CREATE TABLE sys_menu (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='菜单及按钮权限';
 
 CREATE TABLE sys_role (
-    `id` BIGINT AUTO_INCREMENT PRIMARY KEY COMMENT '主键编号',
+    `id` BIGINT PRIMARY KEY COMMENT '主键编号',
     `created_at` TIMESTAMP(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) COMMENT '创建时间，上海时区',
     `updated_at` TIMESTAMP(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) COMMENT '最近更新时间，上海时区',
     `name` VARCHAR(255) COMMENT '名称',
@@ -104,7 +104,7 @@ CREATE TABLE sys_role (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='角色与数据范围';
 
 CREATE TABLE sys_user (
-    `id` BIGINT AUTO_INCREMENT PRIMARY KEY COMMENT '主键编号',
+    `id` BIGINT PRIMARY KEY COMMENT '主键编号',
     `created_at` TIMESTAMP(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) COMMENT '创建时间，上海时区',
     `updated_at` TIMESTAMP(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) COMMENT '最近更新时间，上海时区',
     `username` VARCHAR(255) COMMENT '登录账号',
@@ -117,7 +117,7 @@ CREATE TABLE sys_user (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='系统用户';
 
 CREATE TABLE sys_user_credential (
-    `id` BIGINT AUTO_INCREMENT PRIMARY KEY COMMENT '凭据主键编号',
+    `id` BIGINT PRIMARY KEY COMMENT '凭据主键编号',
     `created_at` TIMESTAMP(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) COMMENT '创建时间，上海时区',
     `updated_at` TIMESTAMP(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) COMMENT '凭据最近更新时间，上海时区',
     `user_id` BIGINT NOT NULL COMMENT '关联用户编号',
@@ -130,7 +130,7 @@ CREATE TABLE sys_user_credential (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='用户密码凭据，密码哈希和独立随机盐与用户资料分表存储';
 
 CREATE TABLE file_storage_config (
-    `id` BIGINT AUTO_INCREMENT PRIMARY KEY COMMENT '主键编号',
+    `id` BIGINT PRIMARY KEY COMMENT '主键编号',
     `created_at` TIMESTAMP(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) COMMENT '创建时间，上海时区',
     `updated_at` TIMESTAMP(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) COMMENT '最近更新时间，上海时区',
     `name` VARCHAR(255) COMMENT '名称',
@@ -145,7 +145,7 @@ CREATE TABLE file_storage_config (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='文件存储实例配置';
 
 CREATE TABLE file_storage_default (
-    `id` BIGINT AUTO_INCREMENT PRIMARY KEY COMMENT '主键编号',
+    `id` BIGINT PRIMARY KEY COMMENT '主键编号',
     `created_at` TIMESTAMP(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) COMMENT '创建时间，上海时区',
     `updated_at` TIMESTAMP(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) COMMENT '最近更新时间，上海时区',
     `config_id` BIGINT COMMENT '当前默认存储实例编号',
@@ -153,7 +153,7 @@ CREATE TABLE file_storage_default (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='当前默认文件存储';
 
 CREATE TABLE file_object (
-    `id` BIGINT AUTO_INCREMENT PRIMARY KEY COMMENT '主键编号',
+    `id` BIGINT PRIMARY KEY COMMENT '主键编号',
     `created_at` TIMESTAMP(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) COMMENT '创建时间，上海时区',
     `updated_at` TIMESTAMP(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) COMMENT '最近更新时间，上海时区',
     `owner_id` BIGINT COMMENT '所属用户编号',
@@ -168,7 +168,7 @@ CREATE TABLE file_object (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='文件元数据';
 
 CREATE TABLE message_template (
-    `id` BIGINT AUTO_INCREMENT PRIMARY KEY COMMENT '主键编号',
+    `id` BIGINT PRIMARY KEY COMMENT '主键编号',
     `created_at` TIMESTAMP(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) COMMENT '创建时间，上海时区',
     `updated_at` TIMESTAMP(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) COMMENT '最近更新时间，上海时区',
     `code` VARCHAR(255) COMMENT '稳定业务编码',
@@ -180,7 +180,7 @@ CREATE TABLE message_template (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='站内消息模板';
 
 CREATE TABLE message_record (
-    `id` BIGINT AUTO_INCREMENT PRIMARY KEY COMMENT '主键编号',
+    `id` BIGINT PRIMARY KEY COMMENT '主键编号',
     `created_at` TIMESTAMP(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) COMMENT '创建时间，上海时区',
     `updated_at` TIMESTAMP(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) COMMENT '最近更新时间，上海时区',
     `recipient_id` BIGINT COMMENT '接收用户编号',
@@ -194,21 +194,21 @@ CREATE TABLE message_record (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='站内消息收件记录';
 
 CREATE TABLE sys_user_role (
-    `id` BIGINT AUTO_INCREMENT PRIMARY KEY COMMENT '主键编号',
+    `id` BIGINT PRIMARY KEY COMMENT '主键编号',
     `user_id` BIGINT NOT NULL COMMENT '用户编号',
     `role_id` BIGINT NOT NULL COMMENT '角色编号',
     `deleted` BIGINT NOT NULL DEFAULT 0 COMMENT '逻辑删除标记：0未删除，删除后等于本行主键id',
     UNIQUE KEY uk_sys_user_role_active (user_id,role_id,deleted)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='用户角色授权关系';
 CREATE TABLE sys_role_menu (
-    `id` BIGINT AUTO_INCREMENT PRIMARY KEY COMMENT '主键编号',
+    `id` BIGINT PRIMARY KEY COMMENT '主键编号',
     `role_id` BIGINT NOT NULL COMMENT '角色编号',
     `menu_id` BIGINT NOT NULL COMMENT '菜单编号',
     `deleted` BIGINT NOT NULL DEFAULT 0 COMMENT '逻辑删除标记：0未删除，删除后等于本行主键id',
     UNIQUE KEY uk_sys_role_menu_active (role_id,menu_id,deleted)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='角色菜单授权关系';
 CREATE TABLE sys_role_dept (
-    `id` BIGINT AUTO_INCREMENT PRIMARY KEY COMMENT '主键编号',
+    `id` BIGINT PRIMARY KEY COMMENT '主键编号',
     `role_id` BIGINT NOT NULL COMMENT '角色编号',
     `dept_id` BIGINT NOT NULL COMMENT '部门编号',
     `deleted` BIGINT NOT NULL DEFAULT 0 COMMENT '逻辑删除标记：0未删除，删除后等于本行主键id',
@@ -226,7 +226,9 @@ CREATE INDEX idx_audit_created ON sys_audit(created_at);
 INSERT INTO sys_role(id,name,code,status,data_scope,built_in) VALUES (1,'超级管理员','SUPER_ADMIN',1,1,TRUE);
 INSERT INTO file_storage_config(id,name,type,enabled) VALUES (1,'默认本地磁盘','LOCAL',TRUE);
 INSERT INTO file_storage_default(id,config_id) VALUES (1,1);
-INSERT INTO sys_config(config_key,config_value,description) VALUES ('website.title','Sail Admin','网站名称'),('login.max_attempts','5','连续登录失败锁定阈值'),('login.lock_minutes','15','账号锁定分钟数');
+INSERT INTO sys_config(id,config_key,config_value,description) VALUES
+(UUID_SHORT(),'general',JSON_OBJECT('website.title','Sail Admin','website.logo',''),'站点配置'),
+(UUID_SHORT(),'security',JSON_OBJECT('login.max_attempts','5','login.lock_minutes','15'),'登录安全配置');
 INSERT INTO sys_menu(id,name,permission,type,sort_order,status) VALUES (1,'system:user:query','system:user:query','BUTTON',1,1);
 INSERT INTO sys_menu(id,name,permission,type,sort_order,status) VALUES (2,'system:user:write','system:user:write','BUTTON',2,1);
 INSERT INTO sys_menu(id,name,permission,type,sort_order,status) VALUES (3,'system:role:query','system:role:query','BUTTON',3,1);
@@ -257,21 +259,21 @@ ALTER TABLE file_object ADD CONSTRAINT fk_file_storage FOREIGN KEY(storage_id) R
 INSERT INTO sys_menu(id,name,permission,type,sort_order,status) VALUES (22,'消息记录','message:query','BUTTON',22,1);
 
 -- 内置导航目录及页面，按钮权限编号保持不变。
-INSERT INTO sys_menu(name,path,icon,type,sort_order,status) SELECT '工作空间','/workspace','house','DIRECTORY',1,1 WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE path='/workspace' AND deleted=0);
-INSERT INTO sys_menu(name,path,icon,type,sort_order,status) SELECT '系统管理','/system','settings-2','DIRECTORY',2,1 WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE path='/system' AND deleted=0);
-INSERT INTO sys_menu(name,path,icon,type,sort_order,status) SELECT '文件与消息','/content','folder','DIRECTORY',3,1 WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE path='/content' AND deleted=0);
-INSERT INTO sys_menu(parent_id,name,path,icon,permission,type,sort_order,status) SELECT (SELECT id FROM sys_menu WHERE path='/workspace' AND deleted=0),'工作台','/dashboard','house',NULL,'MENU',1,1 WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE path='/dashboard' AND deleted=0);
-INSERT INTO sys_menu(parent_id,name,path,icon,permission,type,sort_order,status) SELECT (SELECT id FROM sys_menu WHERE path='/system' AND deleted=0),'用户管理','/system/users','users','system:user:query','MENU',2,1 WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE path='/system/users' AND deleted=0);
-INSERT INTO sys_menu(parent_id,name,path,icon,permission,type,sort_order,status) SELECT (SELECT id FROM sys_menu WHERE path='/system' AND deleted=0),'角色授权','/system/roles','shield-check','system:role:query','MENU',3,1 WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE path='/system/roles' AND deleted=0);
-INSERT INTO sys_menu(parent_id,name,path,icon,permission,type,sort_order,status) SELECT (SELECT id FROM sys_menu WHERE path='/system' AND deleted=0),'菜单权限','/system/menus','list-tree','system:menu:query','MENU',4,1 WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE path='/system/menus' AND deleted=0);
-INSERT INTO sys_menu(parent_id,name,path,icon,permission,type,sort_order,status) SELECT (SELECT id FROM sys_menu WHERE path='/system' AND deleted=0),'部门管理','/system/depts','building-2','system:dept:query','MENU',5,1 WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE path='/system/depts' AND deleted=0);
-INSERT INTO sys_menu(parent_id,name,path,icon,permission,type,sort_order,status) SELECT (SELECT id FROM sys_menu WHERE path='/system' AND deleted=0),'数据字典','/system/dictionaries','book-open','system:dictionary:query','MENU',7,1 WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE path='/system/dictionaries' AND deleted=0);
-INSERT INTO sys_menu(parent_id,name,path,icon,permission,type,sort_order,status) SELECT (SELECT id FROM sys_menu WHERE path='/system' AND deleted=0),'系统配置','/system/configs','settings-2','system:config:query','MENU',8,1 WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE path='/system/configs' AND deleted=0);
-INSERT INTO sys_menu(parent_id,name,path,icon,permission,type,sort_order,status) SELECT (SELECT id FROM sys_menu WHERE path='/system' AND deleted=0),'操作审计','/system/audit','clipboard-list','system:audit:query','MENU',9,1 WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE path='/system/audit' AND deleted=0);
-INSERT INTO sys_menu(parent_id,name,path,icon,permission,type,sort_order,status) SELECT (SELECT id FROM sys_menu WHERE path='/content' AND deleted=0),'文件管理','/files','folder','file:query','MENU',10,1 WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE path='/files' AND deleted=0);
-INSERT INTO sys_menu(parent_id,name,path,icon,permission,type,sort_order,status) SELECT (SELECT id FROM sys_menu WHERE path='/content' AND deleted=0),'消息模板','/messages/templates','file-text','message:template:query','MENU',11,1 WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE path='/messages/templates' AND deleted=0);
-INSERT INTO sys_menu(parent_id,name,path,icon,permission,type,sort_order,status) SELECT (SELECT id FROM sys_menu WHERE path='/content' AND deleted=0),'消息发送','/messages/send','send','message:send','MENU',12,1 WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE path='/messages/send' AND deleted=0);
-INSERT INTO sys_menu(parent_id,name,path,icon,permission,type,sort_order,status) SELECT (SELECT id FROM sys_menu WHERE path='/content' AND deleted=0),'消息记录','/messages/history','mail','message:query','MENU',13,1 WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE path='/messages/history' AND deleted=0);
+INSERT INTO sys_menu(id,name,path,icon,type,sort_order,status) SELECT UUID_SHORT(), '工作空间','/workspace','house','DIRECTORY',1,1 WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE path='/workspace' AND deleted=0);
+INSERT INTO sys_menu(id,name,path,icon,type,sort_order,status) SELECT UUID_SHORT(), '系统管理','/system','settings-2','DIRECTORY',2,1 WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE path='/system' AND deleted=0);
+INSERT INTO sys_menu(id,name,path,icon,type,sort_order,status) SELECT UUID_SHORT(), '文件与消息','/content','folder','DIRECTORY',3,1 WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE path='/content' AND deleted=0);
+INSERT INTO sys_menu(id,parent_id,name,path,icon,permission,type,sort_order,status) SELECT UUID_SHORT(), (SELECT id FROM sys_menu WHERE path='/workspace' AND deleted=0),'工作台','/dashboard','house',NULL,'MENU',1,1 WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE path='/dashboard' AND deleted=0);
+INSERT INTO sys_menu(id,parent_id,name,path,icon,permission,type,sort_order,status) SELECT UUID_SHORT(), (SELECT id FROM sys_menu WHERE path='/system' AND deleted=0),'用户管理','/system/users','users','system:user:query','MENU',2,1 WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE path='/system/users' AND deleted=0);
+INSERT INTO sys_menu(id,parent_id,name,path,icon,permission,type,sort_order,status) SELECT UUID_SHORT(), (SELECT id FROM sys_menu WHERE path='/system' AND deleted=0),'角色授权','/system/roles','shield-check','system:role:query','MENU',3,1 WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE path='/system/roles' AND deleted=0);
+INSERT INTO sys_menu(id,parent_id,name,path,icon,permission,type,sort_order,status) SELECT UUID_SHORT(), (SELECT id FROM sys_menu WHERE path='/system' AND deleted=0),'菜单权限','/system/menus','list-tree','system:menu:query','MENU',4,1 WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE path='/system/menus' AND deleted=0);
+INSERT INTO sys_menu(id,parent_id,name,path,icon,permission,type,sort_order,status) SELECT UUID_SHORT(), (SELECT id FROM sys_menu WHERE path='/system' AND deleted=0),'部门管理','/system/depts','building-2','system:dept:query','MENU',5,1 WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE path='/system/depts' AND deleted=0);
+INSERT INTO sys_menu(id,parent_id,name,path,icon,permission,type,sort_order,status) SELECT UUID_SHORT(), (SELECT id FROM sys_menu WHERE path='/system' AND deleted=0),'数据字典','/system/dictionaries','book-open','system:dictionary:query','MENU',7,1 WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE path='/system/dictionaries' AND deleted=0);
+INSERT INTO sys_menu(id,parent_id,name,path,icon,permission,type,sort_order,status) SELECT UUID_SHORT(), (SELECT id FROM sys_menu WHERE path='/system' AND deleted=0),'系统配置','/system/configs','settings-2','system:config:query','MENU',8,1 WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE path='/system/configs' AND deleted=0);
+INSERT INTO sys_menu(id,parent_id,name,path,icon,permission,type,sort_order,status) SELECT UUID_SHORT(), (SELECT id FROM sys_menu WHERE path='/system' AND deleted=0),'操作审计','/system/audit','clipboard-list','system:audit:query','MENU',9,1 WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE path='/system/audit' AND deleted=0);
+INSERT INTO sys_menu(id,parent_id,name,path,icon,permission,type,sort_order,status) SELECT UUID_SHORT(), (SELECT id FROM sys_menu WHERE path='/content' AND deleted=0),'文件管理','/files','folder','file:query','MENU',10,1 WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE path='/files' AND deleted=0);
+INSERT INTO sys_menu(id,parent_id,name,path,icon,permission,type,sort_order,status) SELECT UUID_SHORT(), (SELECT id FROM sys_menu WHERE path='/content' AND deleted=0),'消息模板','/messages/templates','file-text','message:template:query','MENU',11,1 WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE path='/messages/templates' AND deleted=0);
+INSERT INTO sys_menu(id,parent_id,name,path,icon,permission,type,sort_order,status) SELECT UUID_SHORT(), (SELECT id FROM sys_menu WHERE path='/content' AND deleted=0),'消息发送','/messages/send','send','message:send','MENU',12,1 WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE path='/messages/send' AND deleted=0);
+INSERT INTO sys_menu(id,parent_id,name,path,icon,permission,type,sort_order,status) SELECT UUID_SHORT(), (SELECT id FROM sys_menu WHERE path='/content' AND deleted=0),'消息记录','/messages/history','mail','message:query','MENU',13,1 WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE path='/messages/history' AND deleted=0);
 UPDATE sys_menu SET parent_id=(SELECT id FROM (SELECT id,path,deleted FROM sys_menu) menu_parent WHERE path='/system/users' AND deleted=0) WHERE type='BUTTON' AND permission='system:user:query' AND parent_id IS NULL AND deleted=0;
 UPDATE sys_menu SET parent_id=(SELECT id FROM (SELECT id,path,deleted FROM sys_menu) menu_parent WHERE path='/system/users' AND deleted=0) WHERE type='BUTTON' AND permission='system:user:write' AND parent_id IS NULL AND deleted=0;
 UPDATE sys_menu SET parent_id=(SELECT id FROM (SELECT id,path,deleted FROM sys_menu) menu_parent WHERE path='/system/roles' AND deleted=0) WHERE type='BUTTON' AND permission='system:role:query' AND parent_id IS NULL AND deleted=0;
@@ -290,51 +292,49 @@ UPDATE sys_menu SET parent_id=(SELECT id FROM (SELECT id,path,deleted FROM sys_m
 UPDATE sys_menu SET parent_id=(SELECT id FROM (SELECT id,path,deleted FROM sys_menu) menu_parent WHERE path='/messages/send' AND deleted=0) WHERE type='BUTTON' AND permission='message:send' AND parent_id IS NULL AND deleted=0;
 UPDATE sys_menu SET parent_id=(SELECT id FROM (SELECT id,path,deleted FROM sys_menu) menu_parent WHERE path='/messages/history' AND deleted=0) WHERE type='BUTTON' AND permission='message:query' AND parent_id IS NULL AND deleted=0;
 -- 可维护中文标签的系统字典，内置业务值保持稳定。
-INSERT INTO sys_dictionary_type(code,name,status,built_in,remark) SELECT 'sys_status','启停状态',1,TRUE,'系统组件展示与筛选' WHERE NOT EXISTS (SELECT 1 FROM sys_dictionary_type WHERE code='sys_status' AND deleted=0);
-INSERT INTO sys_dictionary(type_code,label,value,sort_order,status,color,is_default,built_in) SELECT 'sys_status','启用','1',0,1,'success',FALSE,TRUE WHERE NOT EXISTS (SELECT 1 FROM sys_dictionary WHERE type_code='sys_status' AND value='1' AND deleted=0);
-INSERT INTO sys_dictionary(type_code,label,value,sort_order,status,color,is_default,built_in) SELECT 'sys_status','停用','0',1,1,'default',FALSE,TRUE WHERE NOT EXISTS (SELECT 1 FROM sys_dictionary WHERE type_code='sys_status' AND value='0' AND deleted=0);
-INSERT INTO sys_dictionary_type(code,name,status,built_in,remark) SELECT 'sys_result','操作结果',1,TRUE,'系统组件展示与筛选' WHERE NOT EXISTS (SELECT 1 FROM sys_dictionary_type WHERE code='sys_result' AND deleted=0);
-INSERT INTO sys_dictionary(type_code,label,value,sort_order,status,color,is_default,built_in) SELECT 'sys_result','成功','true',0,1,'success',FALSE,TRUE WHERE NOT EXISTS (SELECT 1 FROM sys_dictionary WHERE type_code='sys_result' AND value='true' AND deleted=0);
-INSERT INTO sys_dictionary(type_code,label,value,sort_order,status,color,is_default,built_in) SELECT 'sys_result','失败','false',1,1,'error',FALSE,TRUE WHERE NOT EXISTS (SELECT 1 FROM sys_dictionary WHERE type_code='sys_result' AND value='false' AND deleted=0);
-INSERT INTO sys_dictionary_type(code,name,status,built_in,remark) SELECT 'sys_request_method','请求方式',1,TRUE,'系统组件展示与筛选' WHERE NOT EXISTS (SELECT 1 FROM sys_dictionary_type WHERE code='sys_request_method' AND deleted=0);
-INSERT INTO sys_dictionary(type_code,label,value,sort_order,status,color,is_default,built_in) SELECT 'sys_request_method','GET','GET',0,1,'processing',FALSE,TRUE WHERE NOT EXISTS (SELECT 1 FROM sys_dictionary WHERE type_code='sys_request_method' AND value='GET' AND deleted=0);
-INSERT INTO sys_dictionary(type_code,label,value,sort_order,status,color,is_default,built_in) SELECT 'sys_request_method','POST','POST',1,1,'processing',FALSE,TRUE WHERE NOT EXISTS (SELECT 1 FROM sys_dictionary WHERE type_code='sys_request_method' AND value='POST' AND deleted=0);
-INSERT INTO sys_dictionary(type_code,label,value,sort_order,status,color,is_default,built_in) SELECT 'sys_request_method','PUT','PUT',2,1,'processing',FALSE,TRUE WHERE NOT EXISTS (SELECT 1 FROM sys_dictionary WHERE type_code='sys_request_method' AND value='PUT' AND deleted=0);
-INSERT INTO sys_dictionary(type_code,label,value,sort_order,status,color,is_default,built_in) SELECT 'sys_request_method','PATCH','PATCH',3,1,'processing',FALSE,TRUE WHERE NOT EXISTS (SELECT 1 FROM sys_dictionary WHERE type_code='sys_request_method' AND value='PATCH' AND deleted=0);
-INSERT INTO sys_dictionary(type_code,label,value,sort_order,status,color,is_default,built_in) SELECT 'sys_request_method','DELETE','DELETE',4,1,'processing',FALSE,TRUE WHERE NOT EXISTS (SELECT 1 FROM sys_dictionary WHERE type_code='sys_request_method' AND value='DELETE' AND deleted=0);
-INSERT INTO sys_dictionary(type_code,label,value,sort_order,status,color,is_default,built_in) SELECT 'sys_request_method','HEAD','HEAD',5,1,'processing',FALSE,TRUE WHERE NOT EXISTS (SELECT 1 FROM sys_dictionary WHERE type_code='sys_request_method' AND value='HEAD' AND deleted=0);
-INSERT INTO sys_dictionary(type_code,label,value,sort_order,status,color,is_default,built_in) SELECT 'sys_request_method','OPTIONS','OPTIONS',6,1,'processing',FALSE,TRUE WHERE NOT EXISTS (SELECT 1 FROM sys_dictionary WHERE type_code='sys_request_method' AND value='OPTIONS' AND deleted=0);
-INSERT INTO sys_dictionary_type(code,name,status,built_in,remark) SELECT 'sys_operation_type','操作类型',1,TRUE,'系统组件展示与筛选' WHERE NOT EXISTS (SELECT 1 FROM sys_dictionary_type WHERE code='sys_operation_type' AND deleted=0);
-INSERT INTO sys_dictionary(type_code,label,value,sort_order,status,color,is_default,built_in) SELECT 'sys_operation_type','新增','INSERT',0,1,'success',FALSE,TRUE WHERE NOT EXISTS (SELECT 1 FROM sys_dictionary WHERE type_code='sys_operation_type' AND value='INSERT' AND deleted=0);
-INSERT INTO sys_dictionary(type_code,label,value,sort_order,status,color,is_default,built_in) SELECT 'sys_operation_type','修改','UPDATE',1,1,'processing',FALSE,TRUE WHERE NOT EXISTS (SELECT 1 FROM sys_dictionary WHERE type_code='sys_operation_type' AND value='UPDATE' AND deleted=0);
-INSERT INTO sys_dictionary(type_code,label,value,sort_order,status,color,is_default,built_in) SELECT 'sys_operation_type','删除','DELETE',2,1,'error',FALSE,TRUE WHERE NOT EXISTS (SELECT 1 FROM sys_dictionary WHERE type_code='sys_operation_type' AND value='DELETE' AND deleted=0);
-INSERT INTO sys_dictionary(type_code,label,value,sort_order,status,color,is_default,built_in) SELECT 'sys_operation_type','查询','QUERY',3,1,'default',FALSE,TRUE WHERE NOT EXISTS (SELECT 1 FROM sys_dictionary WHERE type_code='sys_operation_type' AND value='QUERY' AND deleted=0);
-INSERT INTO sys_dictionary(type_code,label,value,sort_order,status,color,is_default,built_in) SELECT 'sys_operation_type','授权','GRANT',4,1,'warning',FALSE,TRUE WHERE NOT EXISTS (SELECT 1 FROM sys_dictionary WHERE type_code='sys_operation_type' AND value='GRANT' AND deleted=0);
-INSERT INTO sys_dictionary(type_code,label,value,sort_order,status,color,is_default,built_in) SELECT 'sys_operation_type','登录','LOGIN',5,1,'success',FALSE,TRUE WHERE NOT EXISTS (SELECT 1 FROM sys_dictionary WHERE type_code='sys_operation_type' AND value='LOGIN' AND deleted=0);
-INSERT INTO sys_dictionary(type_code,label,value,sort_order,status,color,is_default,built_in) SELECT 'sys_operation_type','退出登录','LOGOUT',6,1,'default',FALSE,TRUE WHERE NOT EXISTS (SELECT 1 FROM sys_dictionary WHERE type_code='sys_operation_type' AND value='LOGOUT' AND deleted=0);
-INSERT INTO sys_dictionary(type_code,label,value,sort_order,status,color,is_default,built_in) SELECT 'sys_operation_type','上传','UPLOAD',7,1,'processing',FALSE,TRUE WHERE NOT EXISTS (SELECT 1 FROM sys_dictionary WHERE type_code='sys_operation_type' AND value='UPLOAD' AND deleted=0);
-INSERT INTO sys_dictionary(type_code,label,value,sort_order,status,color,is_default,built_in) SELECT 'sys_operation_type','密码维护','PASSWORD',8,1,'warning',FALSE,TRUE WHERE NOT EXISTS (SELECT 1 FROM sys_dictionary WHERE type_code='sys_operation_type' AND value='PASSWORD' AND deleted=0);
-INSERT INTO sys_dictionary(type_code,label,value,sort_order,status,color,is_default,built_in) SELECT 'sys_operation_type','强制下线','FORCE_LOGOUT',9,1,'error',FALSE,TRUE WHERE NOT EXISTS (SELECT 1 FROM sys_dictionary WHERE type_code='sys_operation_type' AND value='FORCE_LOGOUT' AND deleted=0);
-INSERT INTO sys_dictionary(type_code,label,value,sort_order,status,color,is_default,built_in) SELECT 'sys_operation_type','其他','OTHER',10,1,'default',FALSE,TRUE WHERE NOT EXISTS (SELECT 1 FROM sys_dictionary WHERE type_code='sys_operation_type' AND value='OTHER' AND deleted=0);
-INSERT INTO sys_dictionary_type(code,name,status,built_in,remark) SELECT 'sys_menu_type','菜单类型',1,TRUE,'系统组件展示与筛选' WHERE NOT EXISTS (SELECT 1 FROM sys_dictionary_type WHERE code='sys_menu_type' AND deleted=0);
-INSERT INTO sys_dictionary(type_code,label,value,sort_order,status,color,is_default,built_in) SELECT 'sys_menu_type','目录','DIRECTORY',0,1,'default',FALSE,TRUE WHERE NOT EXISTS (SELECT 1 FROM sys_dictionary WHERE type_code='sys_menu_type' AND value='DIRECTORY' AND deleted=0);
-INSERT INTO sys_dictionary(type_code,label,value,sort_order,status,color,is_default,built_in) SELECT 'sys_menu_type','菜单','MENU',1,1,'processing',FALSE,TRUE WHERE NOT EXISTS (SELECT 1 FROM sys_dictionary WHERE type_code='sys_menu_type' AND value='MENU' AND deleted=0);
-INSERT INTO sys_dictionary(type_code,label,value,sort_order,status,color,is_default,built_in) SELECT 'sys_menu_type','按钮','BUTTON',2,1,'warning',FALSE,TRUE WHERE NOT EXISTS (SELECT 1 FROM sys_dictionary WHERE type_code='sys_menu_type' AND value='BUTTON' AND deleted=0);
-INSERT INTO sys_dictionary_type(code,name,status,built_in,remark) SELECT 'sys_data_scope','数据范围',1,TRUE,'系统组件展示与筛选' WHERE NOT EXISTS (SELECT 1 FROM sys_dictionary_type WHERE code='sys_data_scope' AND deleted=0);
-INSERT INTO sys_dictionary(type_code,label,value,sort_order,status,color,is_default,built_in) SELECT 'sys_data_scope','全部数据','1',0,1,'warning',FALSE,TRUE WHERE NOT EXISTS (SELECT 1 FROM sys_dictionary WHERE type_code='sys_data_scope' AND value='1' AND deleted=0);
-INSERT INTO sys_dictionary(type_code,label,value,sort_order,status,color,is_default,built_in) SELECT 'sys_data_scope','自定义部门','2',1,1,'processing',FALSE,TRUE WHERE NOT EXISTS (SELECT 1 FROM sys_dictionary WHERE type_code='sys_data_scope' AND value='2' AND deleted=0);
-INSERT INTO sys_dictionary(type_code,label,value,sort_order,status,color,is_default,built_in) SELECT 'sys_data_scope','本部门','3',2,1,'default',FALSE,TRUE WHERE NOT EXISTS (SELECT 1 FROM sys_dictionary WHERE type_code='sys_data_scope' AND value='3' AND deleted=0);
-INSERT INTO sys_dictionary(type_code,label,value,sort_order,status,color,is_default,built_in) SELECT 'sys_data_scope','本部门及下级','4',3,1,'default',FALSE,TRUE WHERE NOT EXISTS (SELECT 1 FROM sys_dictionary WHERE type_code='sys_data_scope' AND value='4' AND deleted=0);
-INSERT INTO sys_dictionary(type_code,label,value,sort_order,status,color,is_default,built_in) SELECT 'sys_data_scope','仅本人','5',4,1,'success',FALSE,TRUE WHERE NOT EXISTS (SELECT 1 FROM sys_dictionary WHERE type_code='sys_data_scope' AND value='5' AND deleted=0);
-INSERT INTO sys_dictionary_type(code,name,status,built_in,remark) SELECT 'file_storage_type','文件存储类型',1,TRUE,'系统组件展示与筛选' WHERE NOT EXISTS (SELECT 1 FROM sys_dictionary_type WHERE code='file_storage_type' AND deleted=0);
-INSERT INTO sys_dictionary(type_code,label,value,sort_order,status,color,is_default,built_in) SELECT 'file_storage_type','本地磁盘','LOCAL',0,1,'default',FALSE,TRUE WHERE NOT EXISTS (SELECT 1 FROM sys_dictionary WHERE type_code='file_storage_type' AND value='LOCAL' AND deleted=0);
-INSERT INTO sys_dictionary(type_code,label,value,sort_order,status,color,is_default,built_in) SELECT 'file_storage_type','MinIO','MINIO',1,1,'processing',FALSE,TRUE WHERE NOT EXISTS (SELECT 1 FROM sys_dictionary WHERE type_code='file_storage_type' AND value='MINIO' AND deleted=0);
-INSERT INTO sys_dictionary(type_code,label,value,sort_order,status,color,is_default,built_in) SELECT 'file_storage_type','阿里云 OSS','ALIYUN',2,1,'processing',FALSE,TRUE WHERE NOT EXISTS (SELECT 1 FROM sys_dictionary WHERE type_code='file_storage_type' AND value='ALIYUN' AND deleted=0);
-INSERT INTO sys_dictionary_type(code,name,status,built_in,remark) SELECT 'message_read_status','消息阅读状态',1,TRUE,'系统组件展示与筛选' WHERE NOT EXISTS (SELECT 1 FROM sys_dictionary_type WHERE code='message_read_status' AND deleted=0);
-INSERT INTO sys_dictionary(type_code,label,value,sort_order,status,color,is_default,built_in) SELECT 'message_read_status','未读','false',0,1,'warning',FALSE,TRUE WHERE NOT EXISTS (SELECT 1 FROM sys_dictionary WHERE type_code='message_read_status' AND value='false' AND deleted=0);
-INSERT INTO sys_dictionary(type_code,label,value,sort_order,status,color,is_default,built_in) SELECT 'message_read_status','已读','true',1,1,'default',FALSE,TRUE WHERE NOT EXISTS (SELECT 1 FROM sys_dictionary WHERE type_code='message_read_status' AND value='true' AND deleted=0);
-INSERT INTO sys_config(config_key,config_value,description) SELECT 'website.logo','','站点标志图片地址' WHERE NOT EXISTS (SELECT 1 FROM sys_config WHERE config_key='website.logo' AND deleted=0);
-
+INSERT INTO sys_dictionary_type(id,code,name,status,built_in,remark) SELECT UUID_SHORT(), 'sys_status','启停状态',1,TRUE,'系统组件展示与筛选' WHERE NOT EXISTS (SELECT 1 FROM sys_dictionary_type WHERE code='sys_status' AND deleted=0);
+INSERT INTO sys_dictionary(id,type_code,label,value,sort_order,status,color,is_default,built_in) SELECT UUID_SHORT(), 'sys_status','启用','1',0,1,'success',FALSE,TRUE WHERE NOT EXISTS (SELECT 1 FROM sys_dictionary WHERE type_code='sys_status' AND value='1' AND deleted=0);
+INSERT INTO sys_dictionary(id,type_code,label,value,sort_order,status,color,is_default,built_in) SELECT UUID_SHORT(), 'sys_status','停用','0',1,1,'default',FALSE,TRUE WHERE NOT EXISTS (SELECT 1 FROM sys_dictionary WHERE type_code='sys_status' AND value='0' AND deleted=0);
+INSERT INTO sys_dictionary_type(id,code,name,status,built_in,remark) SELECT UUID_SHORT(), 'sys_result','操作结果',1,TRUE,'系统组件展示与筛选' WHERE NOT EXISTS (SELECT 1 FROM sys_dictionary_type WHERE code='sys_result' AND deleted=0);
+INSERT INTO sys_dictionary(id,type_code,label,value,sort_order,status,color,is_default,built_in) SELECT UUID_SHORT(), 'sys_result','成功','true',0,1,'success',FALSE,TRUE WHERE NOT EXISTS (SELECT 1 FROM sys_dictionary WHERE type_code='sys_result' AND value='true' AND deleted=0);
+INSERT INTO sys_dictionary(id,type_code,label,value,sort_order,status,color,is_default,built_in) SELECT UUID_SHORT(), 'sys_result','失败','false',1,1,'error',FALSE,TRUE WHERE NOT EXISTS (SELECT 1 FROM sys_dictionary WHERE type_code='sys_result' AND value='false' AND deleted=0);
+INSERT INTO sys_dictionary_type(id,code,name,status,built_in,remark) SELECT UUID_SHORT(), 'sys_request_method','请求方式',1,TRUE,'系统组件展示与筛选' WHERE NOT EXISTS (SELECT 1 FROM sys_dictionary_type WHERE code='sys_request_method' AND deleted=0);
+INSERT INTO sys_dictionary(id,type_code,label,value,sort_order,status,color,is_default,built_in) SELECT UUID_SHORT(), 'sys_request_method','GET','GET',0,1,'processing',FALSE,TRUE WHERE NOT EXISTS (SELECT 1 FROM sys_dictionary WHERE type_code='sys_request_method' AND value='GET' AND deleted=0);
+INSERT INTO sys_dictionary(id,type_code,label,value,sort_order,status,color,is_default,built_in) SELECT UUID_SHORT(), 'sys_request_method','POST','POST',1,1,'processing',FALSE,TRUE WHERE NOT EXISTS (SELECT 1 FROM sys_dictionary WHERE type_code='sys_request_method' AND value='POST' AND deleted=0);
+INSERT INTO sys_dictionary(id,type_code,label,value,sort_order,status,color,is_default,built_in) SELECT UUID_SHORT(), 'sys_request_method','PUT','PUT',2,1,'processing',FALSE,TRUE WHERE NOT EXISTS (SELECT 1 FROM sys_dictionary WHERE type_code='sys_request_method' AND value='PUT' AND deleted=0);
+INSERT INTO sys_dictionary(id,type_code,label,value,sort_order,status,color,is_default,built_in) SELECT UUID_SHORT(), 'sys_request_method','PATCH','PATCH',3,1,'processing',FALSE,TRUE WHERE NOT EXISTS (SELECT 1 FROM sys_dictionary WHERE type_code='sys_request_method' AND value='PATCH' AND deleted=0);
+INSERT INTO sys_dictionary(id,type_code,label,value,sort_order,status,color,is_default,built_in) SELECT UUID_SHORT(), 'sys_request_method','DELETE','DELETE',4,1,'processing',FALSE,TRUE WHERE NOT EXISTS (SELECT 1 FROM sys_dictionary WHERE type_code='sys_request_method' AND value='DELETE' AND deleted=0);
+INSERT INTO sys_dictionary(id,type_code,label,value,sort_order,status,color,is_default,built_in) SELECT UUID_SHORT(), 'sys_request_method','HEAD','HEAD',5,1,'processing',FALSE,TRUE WHERE NOT EXISTS (SELECT 1 FROM sys_dictionary WHERE type_code='sys_request_method' AND value='HEAD' AND deleted=0);
+INSERT INTO sys_dictionary(id,type_code,label,value,sort_order,status,color,is_default,built_in) SELECT UUID_SHORT(), 'sys_request_method','OPTIONS','OPTIONS',6,1,'processing',FALSE,TRUE WHERE NOT EXISTS (SELECT 1 FROM sys_dictionary WHERE type_code='sys_request_method' AND value='OPTIONS' AND deleted=0);
+INSERT INTO sys_dictionary_type(id,code,name,status,built_in,remark) SELECT UUID_SHORT(), 'sys_operation_type','操作类型',1,TRUE,'系统组件展示与筛选' WHERE NOT EXISTS (SELECT 1 FROM sys_dictionary_type WHERE code='sys_operation_type' AND deleted=0);
+INSERT INTO sys_dictionary(id,type_code,label,value,sort_order,status,color,is_default,built_in) SELECT UUID_SHORT(), 'sys_operation_type','新增','INSERT',0,1,'success',FALSE,TRUE WHERE NOT EXISTS (SELECT 1 FROM sys_dictionary WHERE type_code='sys_operation_type' AND value='INSERT' AND deleted=0);
+INSERT INTO sys_dictionary(id,type_code,label,value,sort_order,status,color,is_default,built_in) SELECT UUID_SHORT(), 'sys_operation_type','修改','UPDATE',1,1,'processing',FALSE,TRUE WHERE NOT EXISTS (SELECT 1 FROM sys_dictionary WHERE type_code='sys_operation_type' AND value='UPDATE' AND deleted=0);
+INSERT INTO sys_dictionary(id,type_code,label,value,sort_order,status,color,is_default,built_in) SELECT UUID_SHORT(), 'sys_operation_type','删除','DELETE',2,1,'error',FALSE,TRUE WHERE NOT EXISTS (SELECT 1 FROM sys_dictionary WHERE type_code='sys_operation_type' AND value='DELETE' AND deleted=0);
+INSERT INTO sys_dictionary(id,type_code,label,value,sort_order,status,color,is_default,built_in) SELECT UUID_SHORT(), 'sys_operation_type','查询','QUERY',3,1,'default',FALSE,TRUE WHERE NOT EXISTS (SELECT 1 FROM sys_dictionary WHERE type_code='sys_operation_type' AND value='QUERY' AND deleted=0);
+INSERT INTO sys_dictionary(id,type_code,label,value,sort_order,status,color,is_default,built_in) SELECT UUID_SHORT(), 'sys_operation_type','授权','GRANT',4,1,'warning',FALSE,TRUE WHERE NOT EXISTS (SELECT 1 FROM sys_dictionary WHERE type_code='sys_operation_type' AND value='GRANT' AND deleted=0);
+INSERT INTO sys_dictionary(id,type_code,label,value,sort_order,status,color,is_default,built_in) SELECT UUID_SHORT(), 'sys_operation_type','登录','LOGIN',5,1,'success',FALSE,TRUE WHERE NOT EXISTS (SELECT 1 FROM sys_dictionary WHERE type_code='sys_operation_type' AND value='LOGIN' AND deleted=0);
+INSERT INTO sys_dictionary(id,type_code,label,value,sort_order,status,color,is_default,built_in) SELECT UUID_SHORT(), 'sys_operation_type','退出登录','LOGOUT',6,1,'default',FALSE,TRUE WHERE NOT EXISTS (SELECT 1 FROM sys_dictionary WHERE type_code='sys_operation_type' AND value='LOGOUT' AND deleted=0);
+INSERT INTO sys_dictionary(id,type_code,label,value,sort_order,status,color,is_default,built_in) SELECT UUID_SHORT(), 'sys_operation_type','上传','UPLOAD',7,1,'processing',FALSE,TRUE WHERE NOT EXISTS (SELECT 1 FROM sys_dictionary WHERE type_code='sys_operation_type' AND value='UPLOAD' AND deleted=0);
+INSERT INTO sys_dictionary(id,type_code,label,value,sort_order,status,color,is_default,built_in) SELECT UUID_SHORT(), 'sys_operation_type','密码维护','PASSWORD',8,1,'warning',FALSE,TRUE WHERE NOT EXISTS (SELECT 1 FROM sys_dictionary WHERE type_code='sys_operation_type' AND value='PASSWORD' AND deleted=0);
+INSERT INTO sys_dictionary(id,type_code,label,value,sort_order,status,color,is_default,built_in) SELECT UUID_SHORT(), 'sys_operation_type','强制下线','FORCE_LOGOUT',9,1,'error',FALSE,TRUE WHERE NOT EXISTS (SELECT 1 FROM sys_dictionary WHERE type_code='sys_operation_type' AND value='FORCE_LOGOUT' AND deleted=0);
+INSERT INTO sys_dictionary(id,type_code,label,value,sort_order,status,color,is_default,built_in) SELECT UUID_SHORT(), 'sys_operation_type','其他','OTHER',10,1,'default',FALSE,TRUE WHERE NOT EXISTS (SELECT 1 FROM sys_dictionary WHERE type_code='sys_operation_type' AND value='OTHER' AND deleted=0);
+INSERT INTO sys_dictionary_type(id,code,name,status,built_in,remark) SELECT UUID_SHORT(), 'sys_menu_type','菜单类型',1,TRUE,'系统组件展示与筛选' WHERE NOT EXISTS (SELECT 1 FROM sys_dictionary_type WHERE code='sys_menu_type' AND deleted=0);
+INSERT INTO sys_dictionary(id,type_code,label,value,sort_order,status,color,is_default,built_in) SELECT UUID_SHORT(), 'sys_menu_type','目录','DIRECTORY',0,1,'default',FALSE,TRUE WHERE NOT EXISTS (SELECT 1 FROM sys_dictionary WHERE type_code='sys_menu_type' AND value='DIRECTORY' AND deleted=0);
+INSERT INTO sys_dictionary(id,type_code,label,value,sort_order,status,color,is_default,built_in) SELECT UUID_SHORT(), 'sys_menu_type','菜单','MENU',1,1,'processing',FALSE,TRUE WHERE NOT EXISTS (SELECT 1 FROM sys_dictionary WHERE type_code='sys_menu_type' AND value='MENU' AND deleted=0);
+INSERT INTO sys_dictionary(id,type_code,label,value,sort_order,status,color,is_default,built_in) SELECT UUID_SHORT(), 'sys_menu_type','按钮','BUTTON',2,1,'warning',FALSE,TRUE WHERE NOT EXISTS (SELECT 1 FROM sys_dictionary WHERE type_code='sys_menu_type' AND value='BUTTON' AND deleted=0);
+INSERT INTO sys_dictionary_type(id,code,name,status,built_in,remark) SELECT UUID_SHORT(), 'sys_data_scope','数据范围',1,TRUE,'系统组件展示与筛选' WHERE NOT EXISTS (SELECT 1 FROM sys_dictionary_type WHERE code='sys_data_scope' AND deleted=0);
+INSERT INTO sys_dictionary(id,type_code,label,value,sort_order,status,color,is_default,built_in) SELECT UUID_SHORT(), 'sys_data_scope','全部数据','1',0,1,'warning',FALSE,TRUE WHERE NOT EXISTS (SELECT 1 FROM sys_dictionary WHERE type_code='sys_data_scope' AND value='1' AND deleted=0);
+INSERT INTO sys_dictionary(id,type_code,label,value,sort_order,status,color,is_default,built_in) SELECT UUID_SHORT(), 'sys_data_scope','自定义部门','2',1,1,'processing',FALSE,TRUE WHERE NOT EXISTS (SELECT 1 FROM sys_dictionary WHERE type_code='sys_data_scope' AND value='2' AND deleted=0);
+INSERT INTO sys_dictionary(id,type_code,label,value,sort_order,status,color,is_default,built_in) SELECT UUID_SHORT(), 'sys_data_scope','本部门','3',2,1,'default',FALSE,TRUE WHERE NOT EXISTS (SELECT 1 FROM sys_dictionary WHERE type_code='sys_data_scope' AND value='3' AND deleted=0);
+INSERT INTO sys_dictionary(id,type_code,label,value,sort_order,status,color,is_default,built_in) SELECT UUID_SHORT(), 'sys_data_scope','本部门及下级','4',3,1,'default',FALSE,TRUE WHERE NOT EXISTS (SELECT 1 FROM sys_dictionary WHERE type_code='sys_data_scope' AND value='4' AND deleted=0);
+INSERT INTO sys_dictionary(id,type_code,label,value,sort_order,status,color,is_default,built_in) SELECT UUID_SHORT(), 'sys_data_scope','仅本人','5',4,1,'success',FALSE,TRUE WHERE NOT EXISTS (SELECT 1 FROM sys_dictionary WHERE type_code='sys_data_scope' AND value='5' AND deleted=0);
+INSERT INTO sys_dictionary_type(id,code,name,status,built_in,remark) SELECT UUID_SHORT(), 'file_storage_type','文件存储类型',1,TRUE,'系统组件展示与筛选' WHERE NOT EXISTS (SELECT 1 FROM sys_dictionary_type WHERE code='file_storage_type' AND deleted=0);
+INSERT INTO sys_dictionary(id,type_code,label,value,sort_order,status,color,is_default,built_in) SELECT UUID_SHORT(), 'file_storage_type','本地磁盘','LOCAL',0,1,'default',FALSE,TRUE WHERE NOT EXISTS (SELECT 1 FROM sys_dictionary WHERE type_code='file_storage_type' AND value='LOCAL' AND deleted=0);
+INSERT INTO sys_dictionary(id,type_code,label,value,sort_order,status,color,is_default,built_in) SELECT UUID_SHORT(), 'file_storage_type','MinIO','MINIO',1,1,'processing',FALSE,TRUE WHERE NOT EXISTS (SELECT 1 FROM sys_dictionary WHERE type_code='file_storage_type' AND value='MINIO' AND deleted=0);
+INSERT INTO sys_dictionary(id,type_code,label,value,sort_order,status,color,is_default,built_in) SELECT UUID_SHORT(), 'file_storage_type','阿里云 OSS','ALIYUN',2,1,'processing',FALSE,TRUE WHERE NOT EXISTS (SELECT 1 FROM sys_dictionary WHERE type_code='file_storage_type' AND value='ALIYUN' AND deleted=0);
+INSERT INTO sys_dictionary_type(id,code,name,status,built_in,remark) SELECT UUID_SHORT(), 'message_read_status','消息阅读状态',1,TRUE,'系统组件展示与筛选' WHERE NOT EXISTS (SELECT 1 FROM sys_dictionary_type WHERE code='message_read_status' AND deleted=0);
+INSERT INTO sys_dictionary(id,type_code,label,value,sort_order,status,color,is_default,built_in) SELECT UUID_SHORT(), 'message_read_status','未读','false',0,1,'warning',FALSE,TRUE WHERE NOT EXISTS (SELECT 1 FROM sys_dictionary WHERE type_code='message_read_status' AND value='false' AND deleted=0);
+INSERT INTO sys_dictionary(id,type_code,label,value,sort_order,status,color,is_default,built_in) SELECT UUID_SHORT(), 'message_read_status','已读','true',1,1,'default',FALSE,TRUE WHERE NOT EXISTS (SELECT 1 FROM sys_dictionary WHERE type_code='message_read_status' AND value='true' AND deleted=0);
 -- 演示组织及角色目录：不创建演示账号，不自动授予任何现有用户权限。
 INSERT INTO sys_dept(id,parent_id,name,sort_order,status) VALUES
 (1,NULL,'示例企业',1,1),(2,1,'综合管理部',1,1),(3,1,'技术研发部',2,1),(4,1,'业务运营部',3,1),(5,3,'平台开发组',1,1),(6,3,'质量保障组',2,1);
@@ -342,13 +342,13 @@ INSERT INTO sys_role(id,name,code,status,data_scope,remark,built_in) VALUES
 (2,'部门负责人','DEPT_MANAGER',1,4,'示例角色，管理本部门及下级数据',FALSE),
 (3,'业务运营','BUSINESS_OPERATOR',1,3,'示例角色，处理本部门业务',FALSE),
 (4,'审计查看','AUDIT_VIEWER',1,5,'示例角色，只读操作审计',FALSE);
-INSERT INTO sys_role_menu(role_id,menu_id) VALUES (2,1),(2,6),(2,12),(3,12),(4,10);
+INSERT INTO sys_role_menu(id,role_id,menu_id) VALUES (UUID_SHORT(),2,1),(UUID_SHORT(),2,6),(UUID_SHORT(),2,12),(UUID_SHORT(),3,12),(UUID_SHORT(),4,10);
 CREATE INDEX idx_audit_trace ON sys_audit(trace_id);
 CREATE INDEX idx_audit_type_time ON sys_audit(operation_type,created_at);
 
 -- 消息中心增量升级；执行前备份，仅执行一次，不重导 base.sql。
 CREATE TABLE message_task (
- id BIGINT AUTO_INCREMENT PRIMARY KEY COMMENT '消息发布任务主键',
+ id BIGINT PRIMARY KEY COMMENT '消息发布任务主键',
  sender_id BIGINT NOT NULL COMMENT '真实发布用户编号',
  request_key VARCHAR(64) NOT NULL COMMENT '客户端创建幂等键，同一发送人唯一',
  version INT NOT NULL DEFAULT 0 COMMENT '编辑乐观版本，发布确认与预览必须一致',
@@ -377,7 +377,7 @@ CREATE TABLE message_task (
  UNIQUE KEY uk_message_task_request(sender_id,request_key,deleted)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='消息内容及发布任务';
 CREATE TABLE message_recipient (
- id BIGINT AUTO_INCREMENT PRIMARY KEY COMMENT '接收人快照主键',
+ id BIGINT PRIMARY KEY COMMENT '接收人快照主键',
  task_id BIGINT NOT NULL COMMENT '发布任务编号',
  user_id BIGINT NOT NULL COMMENT '发布时冻结的真实接收人编号',
  username VARCHAR(64) NOT NULL COMMENT '接收人账号快照',
@@ -393,7 +393,7 @@ CREATE TABLE message_recipient (
  UNIQUE KEY uk_message_recipient(task_id,user_id,deleted)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='消息接收快照及可靠投递事件';
 CREATE TABLE message_attachment (
- id BIGINT AUTO_INCREMENT PRIMARY KEY COMMENT '消息附件关联主键',
+ id BIGINT PRIMARY KEY COMMENT '消息附件关联主键',
  task_id BIGINT NOT NULL COMMENT '消息发布任务编号',
  file_id BIGINT NOT NULL COMMENT '原文件模块对象编号',
  name VARCHAR(200) NOT NULL COMMENT '附件名称快照',
@@ -414,52 +414,48 @@ CREATE INDEX idx_message_task_sender ON message_task(sender_id,created_at);
 CREATE INDEX idx_message_recipient_delivery ON message_recipient(task_id,status,id);
 CREATE INDEX idx_message_recipient_event ON message_recipient(notified,id);
 CREATE INDEX idx_message_attachment_file ON message_attachment(file_id);
-INSERT INTO sys_config(config_key,config_value,description) VALUES
- ('message.max_recipients','20000','单次发布最大接收人数，1至100000'),
- ('message.schedule_days','90','定时发布最远天数，1至365'),
- ('message.max_attachments','10','单条消息附件数量上限，1至20'),
- ('message.recall_minutes','1440','发布后可撤回分钟数，1至43200'),
- ('message.reminder_enabled','1','是否启用顶部新消息提醒，0关闭1开启');
+INSERT INTO sys_config(id,config_key,config_value,description) VALUES
+ (UUID_SHORT(),'message',JSON_OBJECT('message.max_recipients','20000','message.schedule_days','90','message.max_attachments','10','message.recall_minutes','1440','message.reminder_enabled','1'),'消息设置');
 
 -- 独立消息目录复用原页面和权限编号，保留既有角色分配。
-INSERT INTO sys_menu(name,path,icon,type,sort_order,status) SELECT '消息管理','/messages/manage','mail','DIRECTORY',4,1 WHERE NOT EXISTS(SELECT 1 FROM sys_menu WHERE path='/messages/manage' AND deleted=0);
+INSERT INTO sys_menu(id,name,path,icon,type,sort_order,status) SELECT UUID_SHORT(), '消息管理','/messages/manage','mail','DIRECTORY',4,1 WHERE NOT EXISTS(SELECT 1 FROM sys_menu WHERE path='/messages/manage' AND deleted=0);
 UPDATE sys_menu SET name='文件管理' WHERE path='/content' AND deleted=0;
 UPDATE sys_menu SET parent_id=(SELECT id FROM (SELECT id,path,deleted FROM sys_menu) p WHERE path='/messages/manage' AND deleted=0) WHERE path IN ('/messages/send','/messages/history','/messages/templates') AND deleted=0;
 UPDATE sys_menu SET name='发布消息' WHERE path='/messages/send' AND deleted=0;
 UPDATE sys_menu SET name='发布记录' WHERE path='/messages/history' AND deleted=0;
-INSERT INTO sys_menu(parent_id,name,permission,type,sort_order,status) SELECT id,'向全体用户发送','message:send:all','BUTTON',20,1 FROM sys_menu WHERE path='/messages/send' AND deleted=0;
-INSERT INTO sys_menu(parent_id,name,permission,type,sort_order,status) SELECT id,'定时发布消息','message:schedule','BUTTON',21,1 FROM sys_menu WHERE path='/messages/send' AND deleted=0;
-INSERT INTO sys_menu(parent_id,name,permission,type,sort_order,status) SELECT id,'查询全部发布','message:query:all','BUTTON',22,1 FROM sys_menu WHERE path='/messages/history' AND deleted=0;
-INSERT INTO sys_menu(parent_id,name,permission,type,sort_order,status) SELECT id,'查看接收回执','message:receipt:query','BUTTON',23,1 FROM sys_menu WHERE path='/messages/history' AND deleted=0;
-INSERT INTO sys_menu(parent_id,name,permission,type,sort_order,status) SELECT id,'导出接收回执','message:receipt:export','BUTTON',24,1 FROM sys_menu WHERE path='/messages/history' AND deleted=0;
-INSERT INTO sys_menu(parent_id,name,permission,type,sort_order,status) SELECT id,'取消消息发布','message:cancel','BUTTON',25,1 FROM sys_menu WHERE path='/messages/history' AND deleted=0;
-INSERT INTO sys_menu(parent_id,name,permission,type,sort_order,status) SELECT id,'撤回已发消息','message:withdraw','BUTTON',26,1 FROM sys_menu WHERE path='/messages/history' AND deleted=0;
-INSERT INTO sys_menu(parent_id,name,permission,type,sort_order,status) SELECT id,'重试失败消息','message:retry','BUTTON',27,1 FROM sys_menu WHERE path='/messages/history' AND deleted=0;
-INSERT INTO sys_menu(parent_id,name,permission,type,sort_order,status) SELECT id,'删除消息模板','message:template:delete','BUTTON',28,1 FROM sys_menu WHERE path='/messages/templates' AND deleted=0;
+INSERT INTO sys_menu(id,parent_id,name,permission,type,sort_order,status) SELECT UUID_SHORT(), id,'向全体用户发送','message:send:all','BUTTON',20,1 FROM sys_menu WHERE path='/messages/send' AND deleted=0;
+INSERT INTO sys_menu(id,parent_id,name,permission,type,sort_order,status) SELECT UUID_SHORT(), id,'定时发布消息','message:schedule','BUTTON',21,1 FROM sys_menu WHERE path='/messages/send' AND deleted=0;
+INSERT INTO sys_menu(id,parent_id,name,permission,type,sort_order,status) SELECT UUID_SHORT(), id,'查询全部发布','message:query:all','BUTTON',22,1 FROM sys_menu WHERE path='/messages/history' AND deleted=0;
+INSERT INTO sys_menu(id,parent_id,name,permission,type,sort_order,status) SELECT UUID_SHORT(), id,'查看接收回执','message:receipt:query','BUTTON',23,1 FROM sys_menu WHERE path='/messages/history' AND deleted=0;
+INSERT INTO sys_menu(id,parent_id,name,permission,type,sort_order,status) SELECT UUID_SHORT(), id,'导出接收回执','message:receipt:export','BUTTON',24,1 FROM sys_menu WHERE path='/messages/history' AND deleted=0;
+INSERT INTO sys_menu(id,parent_id,name,permission,type,sort_order,status) SELECT UUID_SHORT(), id,'取消消息发布','message:cancel','BUTTON',25,1 FROM sys_menu WHERE path='/messages/history' AND deleted=0;
+INSERT INTO sys_menu(id,parent_id,name,permission,type,sort_order,status) SELECT UUID_SHORT(), id,'撤回已发消息','message:withdraw','BUTTON',26,1 FROM sys_menu WHERE path='/messages/history' AND deleted=0;
+INSERT INTO sys_menu(id,parent_id,name,permission,type,sort_order,status) SELECT UUID_SHORT(), id,'重试失败消息','message:retry','BUTTON',27,1 FROM sys_menu WHERE path='/messages/history' AND deleted=0;
+INSERT INTO sys_menu(id,parent_id,name,permission,type,sort_order,status) SELECT UUID_SHORT(), id,'删除消息模板','message:template:delete','BUTTON',28,1 FROM sys_menu WHERE path='/messages/templates' AND deleted=0;
 
-INSERT INTO sys_dictionary_type(code,name,status,built_in,remark) VALUES ('message_delivery_status','消息投递状态',1,TRUE,'消息中心内置业务字典');
-INSERT INTO sys_dictionary(type_code,label,value,sort_order,status,color,is_default,built_in) VALUES ('message_delivery_status','待投递','PENDING',0,1,'processing',FALSE,TRUE);
-INSERT INTO sys_dictionary(type_code,label,value,sort_order,status,color,is_default,built_in) VALUES ('message_delivery_status','已投递','DELIVERED',1,1,'success',FALSE,TRUE);
-INSERT INTO sys_dictionary(type_code,label,value,sort_order,status,color,is_default,built_in) VALUES ('message_delivery_status','已跳过','SKIPPED',2,1,'default',FALSE,TRUE);
-INSERT INTO sys_dictionary(type_code,label,value,sort_order,status,color,is_default,built_in) VALUES ('message_delivery_status','投递失败','FAILED',3,1,'error',FALSE,TRUE);
-INSERT INTO sys_dictionary_type(code,name,status,built_in,remark) VALUES ('message_task_status','消息发布状态',1,TRUE,'消息中心内置业务字典');
-INSERT INTO sys_dictionary(type_code,label,value,sort_order,status,color,is_default,built_in) VALUES ('message_task_status','草稿','DRAFT',0,1,'default',FALSE,TRUE);
-INSERT INTO sys_dictionary(type_code,label,value,sort_order,status,color,is_default,built_in) VALUES ('message_task_status','待定时发送','SCHEDULED',1,1,'processing',FALSE,TRUE);
-INSERT INTO sys_dictionary(type_code,label,value,sort_order,status,color,is_default,built_in) VALUES ('message_task_status','排队中','QUEUED',2,1,'processing',FALSE,TRUE);
-INSERT INTO sys_dictionary(type_code,label,value,sort_order,status,color,is_default,built_in) VALUES ('message_task_status','发送中','SENDING',3,1,'processing',FALSE,TRUE);
-INSERT INTO sys_dictionary(type_code,label,value,sort_order,status,color,is_default,built_in) VALUES ('message_task_status','已发送','SENT',4,1,'success',FALSE,TRUE);
-INSERT INTO sys_dictionary(type_code,label,value,sort_order,status,color,is_default,built_in) VALUES ('message_task_status','部分失败','PARTIAL_FAILED',5,1,'warning',FALSE,TRUE);
-INSERT INTO sys_dictionary(type_code,label,value,sort_order,status,color,is_default,built_in) VALUES ('message_task_status','发送失败','FAILED',6,1,'error',FALSE,TRUE);
-INSERT INTO sys_dictionary(type_code,label,value,sort_order,status,color,is_default,built_in) VALUES ('message_task_status','已取消','CANCELLED',7,1,'default',FALSE,TRUE);
-INSERT INTO sys_dictionary(type_code,label,value,sort_order,status,color,is_default,built_in) VALUES ('message_task_status','已撤回','WITHDRAWN',8,1,'default',FALSE,TRUE);
-INSERT INTO sys_dictionary_type(code,name,status,built_in,remark) VALUES ('message_priority','消息重要程度',1,TRUE,'消息中心内置业务字典');
-INSERT INTO sys_dictionary(type_code,label,value,sort_order,status,color,is_default,built_in) VALUES ('message_priority','普通','NORMAL',0,1,'default',FALSE,TRUE);
-INSERT INTO sys_dictionary(type_code,label,value,sort_order,status,color,is_default,built_in) VALUES ('message_priority','重要','IMPORTANT',1,1,'warning',FALSE,TRUE);
-INSERT INTO sys_dictionary(type_code,label,value,sort_order,status,color,is_default,built_in) VALUES ('message_priority','紧急','URGENT',2,1,'error',FALSE,TRUE);
-INSERT INTO sys_dictionary_type(code,name,status,built_in,remark) VALUES ('message_category','消息分类',1,TRUE,'消息中心内置业务字典');
-INSERT INTO sys_dictionary(type_code,label,value,sort_order,status,color,is_default,built_in) VALUES ('message_category','通知公告','NOTICE',0,1,'processing',FALSE,TRUE);
-INSERT INTO sys_dictionary(type_code,label,value,sort_order,status,color,is_default,built_in) VALUES ('message_category','业务消息','BUSINESS',1,1,'success',FALSE,TRUE);
-INSERT INTO sys_dictionary(type_code,label,value,sort_order,status,color,is_default,built_in) VALUES ('message_category','系统消息','SYSTEM',2,1,'default',FALSE,TRUE);
+INSERT INTO sys_dictionary_type(id,code,name,status,built_in,remark) VALUES (UUID_SHORT(),'message_delivery_status','消息投递状态',1,TRUE,'消息中心内置业务字典');
+INSERT INTO sys_dictionary(id,type_code,label,value,sort_order,status,color,is_default,built_in) VALUES (UUID_SHORT(),'message_delivery_status','待投递','PENDING',0,1,'processing',FALSE,TRUE);
+INSERT INTO sys_dictionary(id,type_code,label,value,sort_order,status,color,is_default,built_in) VALUES (UUID_SHORT(),'message_delivery_status','已投递','DELIVERED',1,1,'success',FALSE,TRUE);
+INSERT INTO sys_dictionary(id,type_code,label,value,sort_order,status,color,is_default,built_in) VALUES (UUID_SHORT(),'message_delivery_status','已跳过','SKIPPED',2,1,'default',FALSE,TRUE);
+INSERT INTO sys_dictionary(id,type_code,label,value,sort_order,status,color,is_default,built_in) VALUES (UUID_SHORT(),'message_delivery_status','投递失败','FAILED',3,1,'error',FALSE,TRUE);
+INSERT INTO sys_dictionary_type(id,code,name,status,built_in,remark) VALUES (UUID_SHORT(),'message_task_status','消息发布状态',1,TRUE,'消息中心内置业务字典');
+INSERT INTO sys_dictionary(id,type_code,label,value,sort_order,status,color,is_default,built_in) VALUES (UUID_SHORT(),'message_task_status','草稿','DRAFT',0,1,'default',FALSE,TRUE);
+INSERT INTO sys_dictionary(id,type_code,label,value,sort_order,status,color,is_default,built_in) VALUES (UUID_SHORT(),'message_task_status','待定时发送','SCHEDULED',1,1,'processing',FALSE,TRUE);
+INSERT INTO sys_dictionary(id,type_code,label,value,sort_order,status,color,is_default,built_in) VALUES (UUID_SHORT(),'message_task_status','排队中','QUEUED',2,1,'processing',FALSE,TRUE);
+INSERT INTO sys_dictionary(id,type_code,label,value,sort_order,status,color,is_default,built_in) VALUES (UUID_SHORT(),'message_task_status','发送中','SENDING',3,1,'processing',FALSE,TRUE);
+INSERT INTO sys_dictionary(id,type_code,label,value,sort_order,status,color,is_default,built_in) VALUES (UUID_SHORT(),'message_task_status','已发送','SENT',4,1,'success',FALSE,TRUE);
+INSERT INTO sys_dictionary(id,type_code,label,value,sort_order,status,color,is_default,built_in) VALUES (UUID_SHORT(),'message_task_status','部分失败','PARTIAL_FAILED',5,1,'warning',FALSE,TRUE);
+INSERT INTO sys_dictionary(id,type_code,label,value,sort_order,status,color,is_default,built_in) VALUES (UUID_SHORT(),'message_task_status','发送失败','FAILED',6,1,'error',FALSE,TRUE);
+INSERT INTO sys_dictionary(id,type_code,label,value,sort_order,status,color,is_default,built_in) VALUES (UUID_SHORT(),'message_task_status','已取消','CANCELLED',7,1,'default',FALSE,TRUE);
+INSERT INTO sys_dictionary(id,type_code,label,value,sort_order,status,color,is_default,built_in) VALUES (UUID_SHORT(),'message_task_status','已撤回','WITHDRAWN',8,1,'default',FALSE,TRUE);
+INSERT INTO sys_dictionary_type(id,code,name,status,built_in,remark) VALUES (UUID_SHORT(),'message_priority','消息重要程度',1,TRUE,'消息中心内置业务字典');
+INSERT INTO sys_dictionary(id,type_code,label,value,sort_order,status,color,is_default,built_in) VALUES (UUID_SHORT(),'message_priority','普通','NORMAL',0,1,'default',FALSE,TRUE);
+INSERT INTO sys_dictionary(id,type_code,label,value,sort_order,status,color,is_default,built_in) VALUES (UUID_SHORT(),'message_priority','重要','IMPORTANT',1,1,'warning',FALSE,TRUE);
+INSERT INTO sys_dictionary(id,type_code,label,value,sort_order,status,color,is_default,built_in) VALUES (UUID_SHORT(),'message_priority','紧急','URGENT',2,1,'error',FALSE,TRUE);
+INSERT INTO sys_dictionary_type(id,code,name,status,built_in,remark) VALUES (UUID_SHORT(),'message_category','消息分类',1,TRUE,'消息中心内置业务字典');
+INSERT INTO sys_dictionary(id,type_code,label,value,sort_order,status,color,is_default,built_in) VALUES (UUID_SHORT(),'message_category','通知公告','NOTICE',0,1,'processing',FALSE,TRUE);
+INSERT INTO sys_dictionary(id,type_code,label,value,sort_order,status,color,is_default,built_in) VALUES (UUID_SHORT(),'message_category','业务消息','BUSINESS',1,1,'success',FALSE,TRUE);
+INSERT INTO sys_dictionary(id,type_code,label,value,sort_order,status,color,is_default,built_in) VALUES (UUID_SHORT(),'message_category','系统消息','SYSTEM',2,1,'default',FALSE,TRUE);
 
 -- 仅供已经完成 message-center 升级的已有库执行一次，保留所有原消息。
 ALTER TABLE message_task ADD COLUMN display_mode VARCHAR(16) NOT NULL DEFAULT 'INBOX' COMMENT '展示方式：INBOX收件箱、POPUP主动弹窗公告';
@@ -632,7 +628,7 @@ CREATE INDEX IDX_QRTZ_FT_TG ON QRTZ_FIRED_TRIGGERS(SCHED_NAME,TRIGGER_GROUP);
 commit;
 -- 通用任务定义与执行历史。时间均为 epoch 毫秒，Cron 时区另存。
 CREATE TABLE sys_job (
- id BIGINT AUTO_INCREMENT PRIMARY KEY,
+ id BIGINT PRIMARY KEY,
  name VARCHAR(100) NOT NULL,
  group_name VARCHAR(64) NOT NULL,
  handler VARCHAR(64) NOT NULL,
@@ -661,7 +657,7 @@ CREATE TABLE sys_job (
  INDEX idx_job_sync(sync_status, id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 CREATE TABLE sys_job_execution (
- id BIGINT AUTO_INCREMENT PRIMARY KEY,
+ id BIGINT PRIMARY KEY,
  job_id BIGINT NOT NULL,
  job_name VARCHAR(100) NOT NULL,
  job_version BIGINT NOT NULL,
@@ -691,18 +687,18 @@ CREATE TABLE sys_job_execution (
  INDEX idx_job_execution_end(finished_at, id),
  INDEX idx_job_execution_queue(status, scheduled_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
-INSERT INTO sys_menu(parent_id,name,path,permission,icon,type,sort_order,status)
- SELECT id,'定时任务','/system/jobs','system:job:query','clock','MENU',30,1 FROM sys_menu WHERE path='/system' AND deleted=0;
-INSERT INTO sys_menu(parent_id,name,path,permission,icon,type,sort_order,status)
- SELECT id,'执行记录','/system/job-executions','system:job:log:query','list-checks','MENU',31,1 FROM sys_menu WHERE path='/system' AND deleted=0;
-INSERT INTO sys_menu(parent_id,name,permission,type,sort_order,status)
- SELECT id,'新增任务','system:job:create','BUTTON',1,1 FROM sys_menu WHERE path='/system/jobs' AND deleted=0;
-INSERT INTO sys_menu(parent_id,name,permission,type,sort_order,status)
- SELECT id,'编辑任务','system:job:update','BUTTON',2,1 FROM sys_menu WHERE path='/system/jobs' AND deleted=0;
-INSERT INTO sys_menu(parent_id,name,permission,type,sort_order,status)
- SELECT id,'控制任务','system:job:control','BUTTON',3,1 FROM sys_menu WHERE path='/system/jobs' AND deleted=0;
-INSERT INTO sys_menu(parent_id,name,permission,type,sort_order,status)
- SELECT id,'执行与重试任务','system:job:run','BUTTON',4,1 FROM sys_menu WHERE path='/system/jobs' AND deleted=0;
+INSERT INTO sys_menu(id,parent_id,name,path,permission,icon,type,sort_order,status)
+ SELECT UUID_SHORT(), id,'定时任务','/system/jobs','system:job:query','clock','MENU',30,1 FROM sys_menu WHERE path='/system' AND deleted=0;
+INSERT INTO sys_menu(id,parent_id,name,path,permission,icon,type,sort_order,status)
+ SELECT UUID_SHORT(), id,'执行记录','/system/job-executions','system:job:log:query','list-checks','MENU',31,1 FROM sys_menu WHERE path='/system' AND deleted=0;
+INSERT INTO sys_menu(id,parent_id,name,permission,type,sort_order,status)
+ SELECT UUID_SHORT(), id,'新增任务','system:job:create','BUTTON',1,1 FROM sys_menu WHERE path='/system/jobs' AND deleted=0;
+INSERT INTO sys_menu(id,parent_id,name,permission,type,sort_order,status)
+ SELECT UUID_SHORT(), id,'编辑任务','system:job:update','BUTTON',2,1 FROM sys_menu WHERE path='/system/jobs' AND deleted=0;
+INSERT INTO sys_menu(id,parent_id,name,permission,type,sort_order,status)
+ SELECT UUID_SHORT(), id,'控制任务','system:job:control','BUTTON',3,1 FROM sys_menu WHERE path='/system/jobs' AND deleted=0;
+INSERT INTO sys_menu(id,parent_id,name,permission,type,sort_order,status)
+ SELECT UUID_SHORT(), id,'执行与重试任务','system:job:run','BUTTON',4,1 FROM sys_menu WHERE path='/system/jobs' AND deleted=0;
 
 -- 合并工作流入口，保留菜单 ID、权限标识和角色授权关系；可重复执行。
 
@@ -724,3 +720,13 @@ SET parent_id=(SELECT id FROM (SELECT id,path,deleted FROM sys_menu) destination
 WHERE path='/system/job-executions' AND deleted=0
   AND EXISTS (SELECT id FROM (SELECT id,path,deleted FROM sys_menu) destination WHERE path='/system/jobs' AND deleted=0);
 
+
+-- 由操作者在已有数据库手工执行；应用不自动迁移。
+CREATE TABLE IF NOT EXISTS sys_user_totp (
+  user_id BIGINT PRIMARY KEY COMMENT '绑定账号编号',
+  secret_cipher VARCHAR(512) NOT NULL COMMENT '环境主密钥加密的TOTP密钥',
+  last_step BIGINT NOT NULL DEFAULT -1 COMMENT '最后消费的时间步，原子防重放',
+  created_at TIMESTAMP(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) COMMENT '绑定时间'
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='账号验证器凭据';
+INSERT INTO sys_config(id,config_key,config_value,description) VALUES
+ (UUID_SHORT(),'encryption',JSON_OBJECT('api.encryption.enabled','0','api.encryption.window_seconds','300'),'接口加密配置');

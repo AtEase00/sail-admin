@@ -12,6 +12,7 @@ import { Button } from '@/components/ui/button'
 import { useMessageError } from '@/composables/use-message-error'
 import { apiFetch, request } from '@/lib/api-client'
 import { errorMessage, message as feedback } from '@/lib/message'
+import FieldError from '@/sail/components/FieldError.vue'
 import FileAttachment from '@/sail/components/FileAttachment.vue'
 import FilePreview from '@/sail/components/FilePreview.vue'
 import MessageContentView from '@/sail/components/MessageContentView.vue'
@@ -43,6 +44,14 @@ const error = useMessageError()
 const savedAt = ref('')
 const scheduled = ref(false)
 const expiring = ref(false)
+const validationAttempted = ref(false)
+// 保存草稿允许内容未完成；只有发布前才展示字段校验结果。
+const fieldErrors = computed(() => ({
+  title: validationAttempted.value && !draft.title.trim() ? '请填写消息标题' : '',
+  content: validationAttempted.value && !draft.content.replace(/<[^>]*>/g, '').trim() && !draft.content.includes('data-file-id') ? '请填写消息正文' : '',
+  scheduledAt: validationAttempted.value && scheduled.value && !draft.scheduledAt ? '请选择发送时间' : '',
+  expiresAt: validationAttempted.value && expiring.value && !draft.expiresAt ? '请选择有效期截止时间' : '',
+}))
 const preview = ref<AudiencePreview>()
 const previewOpen = ref(false)
 const baseline = ref('')
@@ -72,6 +81,7 @@ async function loadDraft() {
     expiring.value = false
     savedAt.value = ''
     selectedTemplate.value = undefined
+    validationAttempted.value = false
     error.value = ''
     Object.keys(variables).forEach(key => delete variables[key])
     urls.splice(0).forEach(url => URL.revokeObjectURL(url))
@@ -95,6 +105,7 @@ async function loadDraft() {
       throw new Error('此消息已经发布，请从发布记录复制为新消息')
     const input = copy ? copyMessageDraft(task) : { ...newMessageDraft(), requestKey: task.requestKey, version: task.version, title: task.title, content: task.content, category: task.category, priority: task.priority, requireConfirmation: task.requireConfirmation, displayMode: task.displayMode, pinned: task.pinned, scheduledAt: task.scheduledAt, expiresAt: task.expiresAt, actionPath: task.actionPath, templateCode: task.templateCode, attachmentIds: task.attachments.map(file => file.fileId), audience: cloneAudience(task.audience) }
     Object.assign(draft, input)
+    validationAttempted.value = false
     taskId.value = copy ? undefined : id
     attachments.value = task.attachments
     scheduled.value = !!draft.scheduledAt
@@ -157,14 +168,9 @@ async function save() {
 async function prepare() {
   if (busy.value || uploading.value)
     return
-  if (!draft.title.trim() || (!draft.content.replace(/<[^>]*>/g, '').trim() && !draft.content.includes('data-file-id'))) {
-    error.value = '请填写消息标题和正文'
+  validationAttempted.value = true
+  if (Object.values(fieldErrors.value).some(Boolean))
     return
-  }
-  if ((scheduled.value && !draft.scheduledAt) || (expiring.value && !draft.expiresAt)) {
-    error.value = '请填写已开启的发送时间与有效期'
-    return
-  }
   busy.value = true
   error.value = ''
   try {
@@ -302,8 +308,13 @@ onBeforeUnmount(() => {
 <template>
   <MessageTheme>
     <FilePreview :file="attachmentPreview" @close="attachmentPreview = undefined" />
-    <form class="message-compose mx-auto max-w-7xl space-y-4" @submit.prevent="prepare">
-      <div class="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_320px]">
+    <form class="message-compose mx-auto w-full max-w-7xl space-y-4" @submit.prevent="prepare">
+      <section class="rounded-lg border bg-background px-5 py-4">
+        <h2 class="mb-3 font-semibold">
+          接收范围
+        </h2><MessageRecipients v-model="draft.audience" :disabled="busy" />
+      </section>
+      <div class="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_280px]">
         <section class="min-w-0 rounded-lg border bg-background">
           <div class="flex flex-wrap items-center justify-between gap-3 border-b px-5 py-4">
             <h2 class="flex items-center gap-2 font-semibold">
@@ -315,8 +326,8 @@ onBeforeUnmount(() => {
             </div>
           </div>
           <div class="space-y-5 p-5">
-            <label class="block space-y-2"><span class="text-sm font-medium"><span class="mr-1 text-destructive">*</span>消息标题</span><AInput v-model:value="draft.title" placeholder="消息标题" :maxlength="200" show-count :disabled="busy" /></label><div class="space-y-2">
-              <span class="text-sm font-medium"><span class="mr-1 text-destructive">*</span>消息正文</span><MessageEditor :key="draft.requestKey" ref="editor" v-model="draft.content" :disabled="busy || uploading" />
+            <label class="block space-y-2"><span class="text-sm font-medium"><span class="mr-1 text-destructive">*</span>消息标题</span><AInput v-model:value="draft.title" placeholder="消息标题" :maxlength="200" show-count :disabled="busy" :aria-invalid="!!fieldErrors.title" :aria-describedby="fieldErrors.title ? 'compose-title-error' : undefined" /><FieldError id="compose-title-error" :message="fieldErrors.title" /></label><div class="space-y-2">
+              <span class="text-sm font-medium"><span class="mr-1 text-destructive">*</span>消息正文</span><MessageEditor :key="draft.requestKey" ref="editor" v-model="draft.content" :error="fieldErrors.content" :disabled="busy || uploading" />
             </div>
             <div class="space-y-3">
               <div class="flex flex-wrap items-center gap-2">
@@ -345,21 +356,16 @@ onBeforeUnmount(() => {
               </div><div class="space-y-2 border-t pt-4">
                 <div class="flex items-center justify-between">
                   <span class="text-sm">定时发送</span><ASwitch v-model:checked="scheduled" :disabled="busy || !auth.can('message:schedule')" aria-label="定时发送" />
-                </div><DatePicker v-if="scheduled" :value="draft.scheduledAt || undefined" class="w-full" show-time format="YYYY-MM-DD HH:mm:ss" value-format="YYYY-MM-DD HH:mm:ss" placeholder="选择发送时间" :disabled="busy" :disabled-date="date => date.isBefore(dayjs().startOf('day')) || !!settings && date.isAfter(dayjs().add(settings.scheduleDays, 'day').endOf('day'))" @update:value="draft.scheduledAt = $event ? String($event) : null" />
+                </div><DatePicker v-if="scheduled" :value="draft.scheduledAt || undefined" class="w-full" show-time format="YYYY-MM-DD HH:mm:ss" value-format="YYYY-MM-DD HH:mm:ss" placeholder="选择发送时间" :disabled="busy" :disabled-date="date => date.isBefore(dayjs().startOf('day')) || !!settings && date.isAfter(dayjs().add(settings.scheduleDays, 'day').endOf('day'))" :aria-invalid="!!fieldErrors.scheduledAt" :aria-describedby="fieldErrors.scheduledAt ? 'compose-scheduledAt-error' : undefined" @update:value="draft.scheduledAt = $event ? String($event) : null" /><FieldError id="compose-scheduledAt-error" :message="fieldErrors.scheduledAt" />
               </div><div class="space-y-2">
                 <div class="flex items-center justify-between">
                   <span class="text-sm">设置有效期</span><ASwitch v-model:checked="expiring" :disabled="busy" aria-label="设置有效期" />
-                </div><DatePicker v-if="expiring" :value="draft.expiresAt || undefined" class="w-full" show-time format="YYYY-MM-DD HH:mm:ss" value-format="YYYY-MM-DD HH:mm:ss" placeholder="选择有效期截止时间" :disabled="busy" @update:value="draft.expiresAt = $event ? String($event) : null" />
+                </div><DatePicker v-if="expiring" :value="draft.expiresAt || undefined" class="w-full" show-time format="YYYY-MM-DD HH:mm:ss" value-format="YYYY-MM-DD HH:mm:ss" placeholder="选择有效期截止时间" :disabled="busy" :aria-invalid="!!fieldErrors.expiresAt" :aria-describedby="fieldErrors.expiresAt ? 'compose-expiresAt-error' : undefined" @update:value="draft.expiresAt = $event ? String($event) : null" /><FieldError id="compose-expiresAt-error" :message="fieldErrors.expiresAt" />
               </div><label class="block space-y-2 border-t pt-4"><span class="block text-sm">关联业务入口</span><ASelect :value="draft.actionPath || undefined" class="w-full" :options="links" placeholder="不关联业务页面" allow-clear :disabled="busy" @update:value="draft.actionPath = $event ? String($event) : null" /></label>
             </div>
           </section>
         </aside>
       </div>
-      <section class="rounded-lg border bg-background px-5 py-4">
-        <h2 class="mb-3 font-semibold">
-          接收范围
-        </h2><MessageRecipients v-model="draft.audience" :disabled="busy" />
-      </section>
       <div class="sticky bottom-0 z-10 flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-background px-5 py-3">
         <span v-if="dirty || savedAt" class="text-xs text-muted-foreground">{{ dirty ? '有未保存的修改' : `草稿已保存于 ${savedAt}` }}</span><div class="ml-auto flex gap-2">
           <Button type="button" variant="outline" :disabled="busy || uploading" @click="save">

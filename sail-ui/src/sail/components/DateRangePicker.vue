@@ -15,7 +15,7 @@ import type { DateRangeMode } from '@/sail/date-range'
 import { normalizeDateRange } from '@/sail/date-range'
 import { useThemeStore } from '@/stores/theme'
 
-const props = defineProps<{ from?: string, to?: string, mode: DateRangeMode }>()
+const props = withDefaults(defineProps<{ from?: string, to?: string, mode?: DateRangeMode }>(), { mode: 'date' })
 const emit = defineEmits<{ 'update:from': [value: string], 'update:to': [value: string] }>()
 dayjs.extend(advancedFormat)
 dayjs.extend(weekOfYear)
@@ -46,7 +46,7 @@ function update(dates: [Dayjs, Dayjs] | [string, string] | null) {
 </script>
 
 <template>
-  <ConfigProvider :locale="zhCN" :theme="{ algorithm: dark ? theme.darkAlgorithm : theme.defaultAlgorithm, token: { colorPrimary: settings.brandColor, borderRadius: 4, controlHeight: 32, fontSize: 13 }, components: { DatePicker: { zIndexPopup: 60 } } }">
+  <ConfigProvider :locale="zhCN" :theme="{ algorithm: dark ? theme.darkAlgorithm : theme.defaultAlgorithm, token: { colorPrimary: settings.brandColor, borderRadius: settings.radius * 16, controlHeight: 32, fontSize: 13 }, components: { DatePicker: { zIndexPopup: 60 } } }">
     <DatePicker.RangePicker
       class="sail-date-range min-w-0 flex-1"
       :value="value"

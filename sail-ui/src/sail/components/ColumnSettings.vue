@@ -7,6 +7,7 @@ import type { ListColumn, TableDensity } from '@/sail/list-models'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import { Switch } from '@/components/ui/switch'
 
 import FormSelect from './FormSelect.vue'
 
@@ -15,6 +16,7 @@ const hidden = defineModel<string[]>('hidden', { required: true })
 const order = defineModel<string[]>('order', { required: true })
 const left = defineModel<string[]>('left', { required: true })
 const right = defineModel<string[]>('right', { required: true })
+const striped = defineModel<boolean>('striped', { default: false })
 const density = defineModel<TableDensity>('density', { required: true })
 const dragging = ref('')
 const ordered = computed(() => [...new Set([...order.value, ...props.columns.map(column => column.key)])].map(key => props.columns.find(column => column.key === key)).filter((column): column is ListColumn => Boolean(column)))
@@ -50,13 +52,14 @@ function reset() {
   left.value = []
   right.value = []
   density.value = 'compact'
+  striped.value = false
 }
 </script>
 
 <template>
   <Popover>
     <PopoverTrigger as-child>
-      <Button variant="outline" size="icon" class="size-8 rounded-full" aria-label="列表设置" title="列设置">
+      <Button variant="outline" size="icon" class="size-8" aria-label="列表设置" title="列设置">
         <Settings2 class="size-3.5" />
       </Button>
     </PopoverTrigger>
@@ -71,6 +74,7 @@ function reset() {
           <FormSelect :model-value="density" aria-label="表格密度" required :options="[{ value: 'compact', label: '紧凑' }, { value: 'normal', label: '标准' }, { value: 'loose', label: '宽松' }]" @update:model-value="density = $event as TableDensity" />
         </div>
       </div>
+      <label class="flex items-center justify-between border-b px-3 py-3 text-xs">斑马纹<Switch v-model="striped" aria-label="表格斑马纹" /></label>
       <template v-if="columns.length">
         <label class="flex items-center gap-2 border-b p-3 text-xs"><Checkbox :model-value="allShown ? true : hidden.length ? 'indeterminate' : false" @update:model-value="hidden = $event === true ? [] : columns.slice(1).map(column => column.key)" />全部列<span class="ml-auto text-muted-foreground">拖动排序 · 点击图钉固定</span></label>
         <div class="max-h-72 overflow-y-auto py-1">

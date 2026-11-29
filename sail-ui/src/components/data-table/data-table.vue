@@ -2,13 +2,12 @@
 import type { PaginationState, RowData, Updater } from '@tanstack/vue-table'
 import type { CSSProperties } from 'vue'
 
-import { FolderOpenIcon } from '@lucide/vue'
 import { FlexRender } from '@tanstack/vue-table'
 import { toRef } from 'vue'
 
-import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { DEFAULT_PAGE_SIZE } from '@/constants/app'
+import ListState from '@/sail/components/ListState.vue'
 
 import type { DataTableColumn, DataTableInstance, DataTableProps } from './table'
 
@@ -18,7 +17,7 @@ import DataTablePagination from './table-pagination.vue'
 
 defineOptions({ inheritAttrs: false })
 
-const props = defineProps<DataTableProps<T>>()
+const props = withDefaults(defineProps<DataTableProps<T>>(), { striped: undefined })
 
 defineSlots<{
   'bulk-actions': (props: { table: DataTableInstance<T> }) => any
@@ -68,12 +67,12 @@ function getCommonPinningStyles(column: DataTableColumn<T>): CSSProperties {
 </script>
 
 <template>
-  <div>
-    <div class="space-y-4">
+  <div class="sail-data-table flex min-h-0 flex-1 flex-col">
+    <div class="flex min-h-60 flex-1 flex-col gap-4">
       <slot v-if="$slots.toolbar" name="toolbar" :table="table" />
 
-      <div class="border rounded-md">
-        <Table v-bind="$attrs" :aria-busy="loading || undefined">
+      <div class="sail-data-table-content min-h-0 flex-1 overflow-auto rounded-md border" :class="{ 'is-loading': loading }">
+        <Table v-bind="$attrs" :striped="props.striped" :aria-busy="loading || undefined">
           <TableHeader>
             <TableRow v-for="headerGroup in table.getHeaderGroups()" :key="headerGroup.id">
               <TableHead
@@ -111,19 +110,9 @@ function getCommonPinningStyles(column: DataTableColumn<T>): CSSProperties {
                 :colspan="table.getVisibleLeafColumns().length"
                 class="h-24 text-center"
               >
-                <Empty>
-                  <slot name="empty" :table="table">
-                    <EmptyHeader>
-                      <EmptyMedia variant="icon">
-                        <FolderOpenIcon />
-                      </EmptyMedia>
-                      <EmptyTitle>No result found.</EmptyTitle>
-                      <EmptyDescription>
-                        Please try a different search term or check the spelling.
-                      </EmptyDescription>
-                    </EmptyHeader>
-                  </slot>
-                </Empty>
+                <slot name="empty" :table="table">
+                  <ListState />
+                </slot>
               </TableCell>
             </TableRow>
           </TableBody>
@@ -131,9 +120,26 @@ function getCommonPinningStyles(column: DataTableColumn<T>): CSSProperties {
         <DataTableLoading v-if="loading" />
       </div>
 
-      <DataTablePagination v-if="!loading && table.getRowCount()" :table="table" />
+      <DataTablePagination class="mt-auto shrink-0" :table="table" :disabled="loading" />
     </div>
 
     <slot v-if="$slots['bulk-actions']" name="bulk-actions" :table="table" />
   </div>
 </template>
+
+<style scoped>
+/* 通用表格同样由内容区承担滚动，空数据和加载期间均保留底部分页。 */
+.sail-data-table-content:not(.is-loading) :deep([data-slot='table-container']) {
+  height: 100%;
+}
+.sail-data-table-content :deep(table:has([data-list-state])) {
+  height: 100%;
+}
+.sail-data-table-content :deep(thead) {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  height: 38px;
+  background: var(--muted);
+}
+</style>

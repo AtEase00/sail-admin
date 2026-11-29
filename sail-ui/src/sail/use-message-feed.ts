@@ -1,6 +1,7 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 
 import { request } from '@/lib/api-client'
+import { demoEnvironment } from '@/lib/api-transport'
 import { readToken } from '@/lib/session-token'
 import { env } from '@/utils/env'
 
@@ -78,6 +79,11 @@ export function useMessageFeed() {
   }
 
   async function connect() {
+    // 演示模式禁止申请 POST 票据，保留 GET 轮询读取。
+    if (demoEnvironment.value) {
+      realtime.value = '演示模式，定时读取消息'
+      return
+    }
     if (stopped || connecting || socket || !readToken())
       return
     window.clearTimeout(reconnect)

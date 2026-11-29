@@ -3,6 +3,7 @@ import { ofetch } from 'ofetch'
 import type { ApiResult } from '@/services/types/sail'
 
 import { API_BASE_URL, API_TIMEOUT } from '@/constants/app-config'
+import { decryptResponse, encryptRequest } from '@/lib/api-transport'
 import { readToken, writeToken } from '@/lib/session-token'
 
 /** 服务端错误保留追踪号，界面展示明确业务原因。 */
@@ -20,7 +21,9 @@ export const apiFetch = ofetch.create({
   baseURL: API_BASE_URL,
   timeout: API_TIMEOUT,
   retry: 0,
-  onRequest({ request, options }) {
+  async onRequest(context) {
+    await encryptRequest(context)
+    const { request, options } = context
     // 登录失败不代表已有会话失效；登录请求不携带旧会话。
     if (typeof request === 'string' && /\/system\/auth\/login(?:\?|$)/.test(request)) {
       options.headers.delete('Authorization')
@@ -30,6 +33,7 @@ export const apiFetch = ofetch.create({
     if (token)
       options.headers.set('Authorization', `Bearer ${token}`)
   },
+  onResponse: decryptResponse,
   onResponseError({ response, options }) {
     // 只对真实认证失效撤销会话，403 不冒充未登录。
     if (
@@ -70,7 +74,7 @@ export async function request<T>(
         failure.data.traceId,
       )
     }
-    throw new ApiError('无法连接服务，请检查网络或服务地址后重试', failure.status ?? 0)
+    throw new ApiError(error instanceof Error && !('request' in error) ? error.message : '无法连接服务，请检查网络或服务地址后重试', failure.status ?? 0)
   }
 }
 /** 下载先鉴权取得 Blob，不将令牌放入下载 URL。 */

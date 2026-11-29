@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ArrowUpRight, Bell, CalendarDays, CheckCheck, RefreshCw, Users } from '@lucide/vue'
+import { ArrowUpRight, Bell, CalendarDays, RefreshCw, Users } from '@lucide/vue'
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
 
@@ -12,6 +12,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { useMessageError } from '@/composables/use-message-error'
 import { request } from '@/lib/api-client'
 import { errorMessage, message as feedback } from '@/lib/message'
+import ListState from '@/sail/components/ListState.vue'
 import { canAccessPage, navigation } from '@/sail/navigation'
 import { resolveMenuIcon } from '@/sail/navigation-icons'
 import { useAuthStore } from '@/stores/auth'
@@ -228,9 +229,7 @@ onBeforeUnmount(() => {
                   </div>
                 </div>
               </div>
-              <p v-if="!audit.actions.length" class="py-3 text-sm text-muted-foreground">
-                最近 7 天暂无操作记录。
-              </p>
+              <ListState v-if="!audit.actions.length" />
             </div>
           </div>
         </section>
@@ -281,9 +280,7 @@ onBeforeUnmount(() => {
                   </td>
                 </tr>
               </tbody>
-            </table><p v-if="!audit?.recent.length" class="p-8 text-center text-sm text-muted-foreground">
-              最近 7 天暂无操作记录。
-            </p>
+            </table><ListState v-if="!audit?.recent.length" :error="auditError" />
           </div>
         </section>
         <section class="rounded-lg border bg-background">
@@ -295,9 +292,7 @@ onBeforeUnmount(() => {
               <component :is="resolveMenuIcon(auth.menus.find(menu => menu.path === item.path)?.icon)" class="size-4 text-muted-foreground" /><span class="flex-1">{{ item.title }}</span><ArrowUpRight class="size-3.5 text-muted-foreground" />
             </RouterLink>
           </div>
-          <p v-if="!shortcuts.length" class="p-5 text-sm text-muted-foreground">
-            暂无可用业务入口，请联系管理员分配角色。
-          </p>
+          <ListState v-if="!shortcuts.length" label="暂无可用业务入口" />
         </section>
       </div>
       <aside class="min-w-0 space-y-4">
@@ -322,9 +317,7 @@ onBeforeUnmount(() => {
               </div><span class="size-1.5 shrink-0 rounded-full bg-primary" />
             </li>
           </ul>
-          <p v-if="online && !online.records.length" class="p-5 text-sm text-muted-foreground">
-            暂无有效登录会话。
-          </p>
+          <ListState v-if="online && !online.records.length" />
         </section>
         <section class="rounded-lg border bg-background">
           <div class="flex items-center justify-between border-b px-4 py-3">
@@ -351,11 +344,7 @@ onBeforeUnmount(() => {
                 {{ time(message.createdAt) }}
               </p>
             </RouterLink>
-            <div v-if="!messages.length" class="px-5 py-8 text-center">
-              <CheckCheck class="mx-auto mb-2 size-6 text-muted-foreground" /><p class="text-sm">
-                {{ messageError ? '消息读取失败' : '暂无消息' }}
-              </p>
-            </div>
+            <ListState v-if="!messages.length" :error="messageError" />
           </div>
         </section>
       </aside>

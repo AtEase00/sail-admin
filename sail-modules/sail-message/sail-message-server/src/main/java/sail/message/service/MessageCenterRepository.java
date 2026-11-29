@@ -4,7 +4,6 @@ import lombok.RequiredArgsConstructor;
 
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.jdbc.core.namedparam.*;
-import org.springframework.jdbc.support.GeneratedKeyHolder;
 import org.springframework.stereotype.Repository;
 
 import sail.common.core.*;
@@ -59,9 +58,11 @@ public class MessageCenterRepository {
 
     /** 插入后读取数据库实际生成的主键。 */
     public long insert(String sql, Map<String, ?> args) {
-        var holder = new GeneratedKeyHolder();
-        jdbc.update(sql, new MapSqlParameterSource(args), holder, new String[] {"id"});
-        return Objects.requireNonNull(holder.getKey()).longValue();
+        // 新记录主键由应用侧雪花算法生成，数据库不负责回填自增值。
+        long id = com.baomidou.mybatisplus.core.toolkit.IdWorker.getId();
+        var parameters = new MapSqlParameterSource(args).addValue("id", id);
+        jdbc.update(sql, parameters);
+        return id;
     }
 
     /** 状态变更返回影响行数，调用方校验乐观版本或状态。 */

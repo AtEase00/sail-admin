@@ -1,6 +1,7 @@
 package sail.system.mapper;
 
 import org.apache.ibatis.annotations.*;
+import com.baomidou.mybatisplus.core.toolkit.IdWorker;
 
 import java.util.List;
 
@@ -51,20 +52,32 @@ public interface PermissionMapper {
     @Update("UPDATE sys_role_dept SET deleted=id WHERE role_id=#{roleId} AND deleted=0")
     int clearRoleDepts(long roleId);
 
-    @Insert(
-            "<script>INSERT INTO sys_user_role(user_id,role_id) VALUES <foreach collection='ids'"
-                    + " item='id' separator=','>(#{owner},#{id})</foreach></script>")
-    int userRoles(@Param("owner") long owner, @Param("ids") List<Long> ids);
+    /** 使用应用生成的雪花编号批量写入用户角色关系。 */
+    default int userRoles(long owner, List<Long> ids) {
+        return insertUserRoles(ids.stream().map(id -> new Relation(IdWorker.getId(), owner, id)).toList());
+    }
 
-    @Insert(
-            "<script>INSERT INTO sys_role_menu(role_id,menu_id) VALUES <foreach collection='ids'"
-                    + " item='id' separator=','>(#{owner},#{id})</foreach></script>")
-    int roleMenus(@Param("owner") long owner, @Param("ids") List<Long> ids);
+    @Insert("<script>INSERT INTO sys_user_role(id,user_id,role_id) VALUES <foreach collection='rows' item='row' separator=','>(#{row.id},#{row.owner},#{row.related})</foreach></script>")
+    int insertUserRoles(@Param("rows") List<Relation> rows);
 
-    @Insert(
-            "<script>INSERT INTO sys_role_dept(role_id,dept_id) VALUES <foreach collection='ids'"
-                    + " item='id' separator=','>(#{owner},#{id})</foreach></script>")
-    int roleDepts(@Param("owner") long owner, @Param("ids") List<Long> ids);
+    /** 使用应用生成的雪花编号批量写入角色菜单关系。 */
+    default int roleMenus(long owner, List<Long> ids) {
+        return insertRoleMenus(ids.stream().map(id -> new Relation(IdWorker.getId(), owner, id)).toList());
+    }
+
+    @Insert("<script>INSERT INTO sys_role_menu(id,role_id,menu_id) VALUES <foreach collection='rows' item='row' separator=','>(#{row.id},#{row.owner},#{row.related})</foreach></script>")
+    int insertRoleMenus(@Param("rows") List<Relation> rows);
+
+    /** 使用应用生成的雪花编号批量写入角色部门关系。 */
+    default int roleDepts(long owner, List<Long> ids) {
+        return insertRoleDepts(ids.stream().map(id -> new Relation(IdWorker.getId(), owner, id)).toList());
+    }
+
+    @Insert("<script>INSERT INTO sys_role_dept(id,role_id,dept_id) VALUES <foreach collection='rows' item='row' separator=','>(#{row.id},#{row.owner},#{row.related})</foreach></script>")
+    int insertRoleDepts(@Param("rows") List<Relation> rows);
+
+    /** 批量关系行的雪花主键、所属编号和关联编号。 */
+    record Relation(long id, long owner, long related) {}
 
     @Select("SELECT COUNT(*) FROM sys_role_menu WHERE menu_id=#{id} AND deleted=0")
     long menuReferences(long id);

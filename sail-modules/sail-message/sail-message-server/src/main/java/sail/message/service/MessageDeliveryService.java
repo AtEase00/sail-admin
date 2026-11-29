@@ -80,6 +80,8 @@ public class MessageDeliveryService {
                                 user,
                                 "sender",
                                 number(task, "senderId"),
+                                "messageId",
+                                com.baomidou.mybatisplus.core.toolkit.IdWorker.getId(),
                                 "id",
                                 number(recipient, "id"),
                                 "title",
@@ -89,8 +91,8 @@ public class MessageDeliveryService {
             // 正文仅保存一份任务快照，个人记录关联任务，避免大正文按人数重复存储。
             store.batch(
                     "INSERT INTO"
-                        + " message_record(task_id,recipient_id,sender_id,title,content,read_flag)"
-                        + " VALUES(:task,:recipient,:sender,:title,'',FALSE)",
+                        + " message_record(id,task_id,recipient_id,sender_id,title,content,read_flag)"
+                        + " VALUES(:messageId,:task,:recipient,:sender,:title,'',FALSE)",
                     delivered);
             store.batch(
                     "UPDATE message_recipient SET"
@@ -176,7 +178,7 @@ public class MessageDeliveryService {
         }
     }
 
-    /** 调度开关供隔离测试关闭定时器，不替换实际业务逻辑。 */
+    /** 调度开关控制消息投递，演示环境不执行投递写入。 */
     @org.springframework.stereotype.Component
     @ConditionalOnProperty(
             name = "sail.message.delivery-enabled",
@@ -185,11 +187,13 @@ public class MessageDeliveryService {
     @RequiredArgsConstructor
     public static class Scheduler {
         private final MessageDeliveryService delivery;
+        @org.springframework.beans.factory.annotation.Value("${sail.demo.enabled:false}")
+        private boolean demo;
 
         /** 定时触发持久化任务，调度结束后才开始下一轮。 */
         @Scheduled(fixedDelayString = "${sail.message.delivery-delay:1500}")
         public void run() {
-            delivery.deliverDue();
+            if (!demo) delivery.deliverDue();
         }
     }
 }

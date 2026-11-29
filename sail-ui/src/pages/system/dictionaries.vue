@@ -11,6 +11,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { useMessageError } from '@/composables/use-message-error'
 import { request } from '@/lib/api-client'
 import { errorMessage, message as feedback } from '@/lib/message'
+import ListState from '@/sail/components/ListState.vue'
 import ResourcePage from '@/sail/components/ResourcePage.vue'
 import SailForm from '@/sail/components/SailForm.vue'
 import { useAuthStore } from '@/stores/auth'
@@ -114,9 +115,7 @@ onMounted(load)
             </Button>
           </div>
         </div>
-        <p v-if="!types.length" class="p-5 text-center text-sm text-muted-foreground">
-          没有匹配的字典类型
-        </p>
+        <ListState v-if="!types.length" :error="error" />
       </div>
     </aside>
     <div class="min-w-0">
@@ -124,9 +123,7 @@ onMounted(load)
         <h2 class="text-base font-semibold">
           {{ selected.name }}
         </h2><span class="text-xs text-muted-foreground">{{ selected.code }}</span><span v-if="selected.builtIn" class="ml-auto text-xs text-muted-foreground">系统字典 · 业务值受保护</span>
-      </div><ResourcePage v-if="selected" :key="selected.id" resource="dictionaries" :fixed-query="{ typeCode: selected.code }" /><p v-else class="rounded-lg border bg-background p-12 text-center text-sm text-muted-foreground">
-        请选择或新增字典类型
-      </p>
+      </div><ResourcePage v-if="selected" :key="selected.id" resource="dictionaries" :fixed-query="{ typeCode: selected.code }" /><ListState v-else class="rounded-lg border bg-background" :error="error" label="请选择或新增字典类型" />
     </div>
     <Dialog v-model:open="editor">
       <DialogContent :aria-describedby="undefined" class="sm:max-w-lg">

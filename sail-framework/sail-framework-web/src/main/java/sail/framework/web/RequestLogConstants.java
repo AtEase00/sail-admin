@@ -10,7 +10,7 @@ public final class RequestLogConstants {
             DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
     public static final Pattern SENSITIVE_FIELD =
             Pattern.compile(
-                    ".*(ticket|password|passwd|salt|secret|token|authorization|cookie|credential|privatekey|publickey|accesskey|apikey|apiv3key|encrypteddata).*",
+                    ".*(totp|otpauth|^code$|ticket|password|passwd|salt|secret|token|authorization|cookie|credential|privatekey|publickey|accesskey|apikey|apiv3key|encrypteddata).*",
                     Pattern.CASE_INSENSITIVE);
 
     private RequestLogConstants() {

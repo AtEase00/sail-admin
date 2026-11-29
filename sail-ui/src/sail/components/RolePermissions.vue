@@ -9,6 +9,7 @@ import { Input } from '@/components/ui/input'
 import { useMessageError } from '@/composables/use-message-error'
 import { request } from '@/lib/api-client'
 import { errorMessage, message as feedback } from '@/lib/message'
+import ListState from '@/sail/components/ListState.vue'
 import { buildTree, filterTree } from '@/sail/tree'
 import { useAuthStore } from '@/stores/auth'
 
@@ -92,9 +93,7 @@ onDeactivated(() => {
         <p v-if="busy" class="p-4 text-sm text-muted-foreground">
           正在读取权限…
         </p><template v-else>
-          <PermissionBranch v-for="node in tree" :key="node.key" :node="node" :selected="selected" :disabled="Boolean(row.builtIn) || !auth.isAdmin" @toggle="toggle" /><p v-if="!tree.length" class="p-6 text-center text-sm text-muted-foreground">
-            没有匹配的菜单权限
-          </p>
+          <PermissionBranch v-for="node in tree" :key="node.key" :node="node" :selected="selected" :disabled="Boolean(row.builtIn) || !auth.isAdmin" @toggle="toggle" /><ListState v-if="!tree.length" :error="error" />
         </template>
       </div>
       <DialogFooter>

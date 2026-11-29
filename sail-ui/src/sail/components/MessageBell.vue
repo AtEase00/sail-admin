@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Bell, CheckCheck, Inbox } from '@lucide/vue'
+import { Bell, CheckCheck } from '@lucide/vue'
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 
@@ -11,6 +11,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { useMessageError } from '@/composables/use-message-error'
 import { request } from '@/lib/api-client'
 import { errorMessage } from '@/lib/message'
+import ListState from '@/sail/components/ListState.vue'
 
 const props = defineProps<{ unread: number }>()
 const router = useRouter()
@@ -95,9 +96,7 @@ onBeforeUnmount(() => window.removeEventListener('sail:message-settings-changed'
           </p><p class="mt-2 text-xs text-muted-foreground">
             {{ message.createdAt }}
           </p>
-        </button><div v-if="!rows.length && !error" class="flex flex-col items-center gap-2 p-8 text-sm text-muted-foreground">
-          <Inbox class="size-7 stroke-1" />{{ busy ? '正在读取…' : '暂无未读消息' }}
-        </div>
+        </button><ListState v-if="!rows.length" :loading="busy" :error="error" />
       </div><button class="w-full border-t p-3 text-center text-sm text-primary hover:bg-muted/25" @click="visit()">
         查看全部消息
       </button>

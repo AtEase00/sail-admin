@@ -4,6 +4,7 @@ import { reactiveOmit } from "@vueuse/core"
 import { cn } from "@/lib/utils"
 import TableCell from "./TableCell.vue"
 import TableRow from "./TableRow.vue"
+import ListState from '@/sail/components/ListState.vue'
 
 const props = withDefaults(defineProps<{
   class?: HTMLAttributes["class"]
@@ -27,7 +28,7 @@ const delegatedProps = reactiveOmit(props, "class")
       v-bind="delegatedProps"
     >
       <div class="flex items-center justify-center py-10">
-        <slot />
+        <slot><ListState /></slot>
       </div>
     </TableCell>
   </TableRow>

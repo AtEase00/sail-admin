@@ -16,6 +16,7 @@ import { errorMessage, message as feedback } from '@/lib/message'
 import AdvancedTable from '@/sail/components/AdvancedTable.vue'
 import FormSelect from '@/sail/components/FormSelect.vue'
 import ListPagination from '@/sail/components/ListPagination.vue'
+import ListState from '@/sail/components/ListState.vue'
 import QueryBar from '@/sail/components/QueryBar.vue'
 import SailForm from '@/sail/components/SailForm.vue'
 import { canRunJob, jobDefaults, jobPayload, jobStates, jobTime } from '@/sail/jobs'
@@ -244,7 +245,7 @@ onBeforeUnmount(deactivate)
             </tr>
             <tr v-if="!rows.length">
               <td :colspan="columns.length + 1" class="py-14 text-center text-muted-foreground">
-                {{ busy ? '正在加载任务…' : '暂无任务' }}
+                <ListState :loading="busy" :error="error" />
               </td>
             </tr>
           </tbody>

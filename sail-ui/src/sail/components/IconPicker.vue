@@ -5,6 +5,7 @@ import { computed, ref, watch } from 'vue'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import ListState from '@/sail/components/ListState.vue'
 import { menuIcons, resolveMenuIcon } from '@/sail/navigation-icons'
 
 defineProps<{ id?: string, disabled?: boolean }>()
@@ -42,9 +43,7 @@ function select(icon: string) {
           <button v-for="icon in visible" :key="icon.value" type="button" class="flex h-12 items-center justify-center rounded-md hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring" :class="value === icon.value ? 'bg-primary/10 text-primary' : ''" :aria-label="icon.label" :title="`${icon.label} · ${icon.value}`" :aria-pressed="value === icon.value" @click="select(icon.value)">
             <component :is="icon.component" class="size-5" />
           </button>
-        </div><p v-if="!filtered.length" class="py-4 text-center text-sm text-muted-foreground">
-          没有匹配的图标
-        </p>
+        </div><ListState v-if="!filtered.length" label="没有匹配的图标" />
         <div class="mt-2 flex items-center justify-between border-t pt-2 text-xs text-muted-foreground">
           <span>共 {{ filtered.length }} 个图标</span><div class="flex items-center gap-2">
             <Button type="button" variant="ghost" size="sm" :disabled="page <= 1" @click="page--">

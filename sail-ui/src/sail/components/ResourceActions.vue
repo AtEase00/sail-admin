@@ -20,6 +20,7 @@ import { Label } from '@/components/ui/label'
 import { useMessageError } from '@/composables/use-message-error'
 import { request } from '@/lib/api-client'
 import { errorMessage, message as feedback } from '@/lib/message'
+import ListState from '@/sail/components/ListState.vue'
 import SailForm from '@/sail/components/SailForm.vue'
 import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from '@/sail/password-policy'
 import { useAuthStore } from '@/stores/auth'
@@ -244,9 +245,7 @@ onDeactivated(() => {
               <span class="min-w-0 flex-1"><span class="block truncate text-sm font-medium">{{ choice.name }}</span><span v-if="choice.code" class="block truncate text-xs text-muted-foreground">{{ choice.code }}</span></span>
               <span v-if="choice.status === 0" class="text-xs text-muted-foreground">停用</span><span v-else-if="choice.builtIn" class="text-xs text-muted-foreground">系统内置</span>
             </label>
-            <p v-if="!filteredChoices.length && !busy && !error" class="p-8 text-center text-sm text-muted-foreground">
-              {{ choices.length ? '没有匹配项' : '暂无可分配项' }}
-            </p>
+            <ListState v-if="!filteredChoices.length" :loading="busy" :error="error" />
           </div>
         </div>
         <DialogFooter>

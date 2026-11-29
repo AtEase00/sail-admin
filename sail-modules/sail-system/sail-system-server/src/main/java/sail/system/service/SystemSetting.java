@@ -13,6 +13,8 @@ import java.util.Arrays;
 @Getter
 @RequiredArgsConstructor
 public enum SystemSetting {
+    API_ENCRYPTION("api.encryption.enabled", "接口双向加密", "encryption", "switch", "AES-256-GCM 与 RSA-OAEP-256", "0"),
+    API_WINDOW("api.encryption.window_seconds", "请求有效期（秒）", "encryption", "number", "允许时钟偏差，30 至 600 秒；重复请求仍被拒绝", "300"),
     WEBSITE_TITLE("website.title", "站点名称", "general", "text", "浏览器标题和侧栏品牌名称", "Sail Admin"),
     WEBSITE_LOGO(
             "website.logo",
@@ -87,12 +89,14 @@ public enum SystemSetting {
 
     /** 数字控件下界与后端校验共享同一声明。 */
     public int getMin() {
-        return this == MESSAGE_REMINDER ? 0 : 1;
+        return this == API_WINDOW ? 30 : this == MESSAGE_REMINDER || this == API_ENCRYPTION ? 0 : 1;
     }
 
     /** 不同业务字段使用各自实际含义的上界，不能沿用登录策略的六十。 */
     public int getMax() {
         return switch (this) {
+            case API_WINDOW -> 600;
+            case API_ENCRYPTION -> 1;
             case MESSAGE_RECIPIENTS -> 100000;
             case MESSAGE_SCHEDULE -> 365;
             case MESSAGE_ATTACHMENTS -> 20;

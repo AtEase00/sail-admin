@@ -33,6 +33,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { useMessageError } from '@/composables/use-message-error'
 import { request } from '@/lib/api-client'
 import { errorMessage, message as feedback } from '@/lib/message'
+import ListState from '@/sail/components/ListState.vue'
 import ResourceActions from '@/sail/components/ResourceActions.vue'
 import SailForm from '@/sail/components/SailForm.vue'
 import { resolveMenuIcon } from '@/sail/navigation-icons'
@@ -458,7 +459,7 @@ function immutableField(field: Field) {
           </TableRow>
           <TableRow v-if="!tableRows.length">
             <TableCell :colspan="visibleColumns.length" class="h-40 text-muted-foreground">
-              {{ error ? '加载失败，请刷新重试' : '暂无记录' }}
+              <ListState :error="error" />
             </TableCell>
           </TableRow>
         </TableBody>
@@ -497,7 +498,7 @@ function immutableField(field: Field) {
           <DialogTitle>{{ edited ? '编辑' : '新增' }}{{ resource === 'roles' ? '角色' : config.title }}</DialogTitle>
         </DialogHeader>
         <SailForm class="space-y-4" @submit.prevent="save">
-          <div v-for="field in activeFields" :key="field.key" class="space-y-2">
+          <div v-for="field in activeFields" :key="field.key" class="sail-form-field relative space-y-2">
             <Label :for="`edit-${field.key}`">{{ field.label }}</Label>
             <div v-if="field.type === 'boolean'" class="flex h-8 items-center gap-2">
               <Switch :id="`edit-${field.key}`" :model-value="form[field.key] === true" :disabled="saving" @update:model-value="setField(field, String($event))" /><span class="text-sm text-muted-foreground">{{ field.key === 'isDefault' ? (form[field.key] ? '是' : '否') : (form[field.key] ? '启用' : '停用') }}</span>

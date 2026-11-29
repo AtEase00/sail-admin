@@ -10,7 +10,7 @@ const settings = useThemeStore()
 </script>
 
 <template>
-  <ConfigProvider :locale="zhCN" :theme="{ algorithm: dark ? theme.darkAlgorithm : theme.defaultAlgorithm, token: { colorPrimary: settings.brandColor, borderRadius: 4, fontSize: 13, controlHeight: 32, zIndexPopupBase: 60 }, components: { Drawer: { zIndexPopup: 60 }, DatePicker: { zIndexPopup: 70 }, Select: { zIndexPopup: 70 } } }">
+  <ConfigProvider :locale="zhCN" :theme="{ algorithm: dark ? theme.darkAlgorithm : theme.defaultAlgorithm, token: { colorPrimary: settings.brandColor, borderRadius: settings.radius * 16, fontSize: 13, controlHeight: 32, zIndexPopupBase: 60 }, components: { Drawer: { zIndexPopup: 60 }, DatePicker: { zIndexPopup: 70 }, Select: { zIndexPopup: 70 } } }">
     <slot />
   </ConfigProvider>
 </template>

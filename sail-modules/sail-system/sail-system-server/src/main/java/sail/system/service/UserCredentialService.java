@@ -24,6 +24,7 @@ import sail.system.mapper.SysUserCredentialMapper;
 public class UserCredentialService {
     private final SysUserCredentialMapper credentials;
     private final PasswordEncoder passwords;
+    private final org.springframework.jdbc.core.JdbcTemplate jdbc;
 
     @Transactional(propagation = Propagation.MANDATORY)
     public void create(long userId, String password) {
@@ -60,7 +61,8 @@ public class UserCredentialService {
 
     @Transactional(propagation = Propagation.MANDATORY)
     public void delete(long userId) {
-        // 与账号删除共用事务，凭据使用自己的主键作为逻辑删除标记。
+        // 与账号删除共用事务，同时销毁已绑定的验证器密钥。
+        jdbc.update("DELETE FROM sys_user_totp WHERE user_id=?", userId);
         credentials.delete(
                 Wrappers.<SysUserCredential>lambdaQuery().eq(SysUserCredential::getUserId, userId));
     }

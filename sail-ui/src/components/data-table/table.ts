@@ -101,6 +101,8 @@ export type DataTableInstance<T extends RowData> = Table<typeof dataTableFeature
 export type DataTableRow<T extends RowData> = Row<typeof dataTableFeatures, T>
 
 export interface DataTableProps<T extends RowData> {
+  /** 可按表格覆盖全局斑马纹偏好。 */
+  striped?: boolean
   columns: DataTableColumnDef<T>[]
   data: readonly T[]
   loading?: boolean

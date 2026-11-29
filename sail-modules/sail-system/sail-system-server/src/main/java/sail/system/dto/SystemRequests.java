@@ -15,7 +15,8 @@ public final class SystemRequests {
     /** 登录请求。 */
     public record Login(
             @NotBlank @Size(max = 64) String username,
-            @NotBlank @Size(max = 128) String password) {}
+            @NotBlank @Size(max = 128) String password,
+            @Pattern(regexp = "[0-9]{6}") String totpCode) {}
 
     /** 用户创建请求。 */
     public record UserCreate(

@@ -5,14 +5,15 @@ import { ref, watch } from 'vue'
 
 import { Button } from '@/components/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
-import { useMessageError } from '@/composables/use-message-error'
+import { Switch } from '@/components/ui/switch'
+import FieldError from '@/sail/components/FieldError.vue'
 import { BRAND_COLORS, DEFAULT_BRAND_COLOR } from '@/sail/theme-palette'
 import { useThemeStore } from '@/stores/theme'
 
 const theme = useThemeStore()
 const mode = useColorMode({ emitAuto: true })
 const input = ref(theme.brandColor)
-const error = useMessageError()
+const error = ref('')
 const modes = [{ value: 'light', name: '浅色', icon: Sun }, { value: 'dark', name: '深色', icon: Moon }, { value: 'auto', name: '跟随系统', icon: Monitor }] as const
 watch(() => theme.brandColor, (value) => {
   input.value = value
@@ -34,7 +35,7 @@ function applyColor(value: string) {
       <div class="flex items-center justify-between">
         <h2 class="text-sm font-semibold">
           主题设置
-        </h2><button type="button" class="text-xs text-primary" @click="applyColor(DEFAULT_BRAND_COLOR); mode = 'auto'">
+        </h2><button type="button" class="text-xs text-primary" @click="applyColor(DEFAULT_BRAND_COLOR); mode = 'auto'; theme.showWorkspaceTabs = true; theme.setRadius(0.5); theme.stripedTables = false">
           恢复默认
         </button>
       </div>
@@ -48,6 +49,17 @@ function applyColor(value: string) {
           </button>
         </div>
       </section>
+      <div class="flex items-center justify-between">
+        <label for="workspace-tabs-visible" class="text-sm">多标签导航栏</label>
+        <Switch id="workspace-tabs-visible" v-model="theme.showWorkspaceTabs" />
+      </div>
+      <div class="flex items-center justify-between gap-4">
+        <label for="theme-radius" class="text-sm">圆角（px）</label>
+        <input id="theme-radius" type="number" min="0" max="24" step="1" :value="Math.round(theme.radius * 16)" class="h-8 w-20 rounded-md border bg-background px-2" @input="theme.setRadius(($event.target as HTMLInputElement).valueAsNumber / 16)">
+      </div>
+      <div class="flex items-center justify-between">
+        <label for="table-stripes" class="text-sm">表格斑马纹</label><Switch id="table-stripes" v-model="theme.stripedTables" />
+      </div>
       <section class="space-y-3" aria-label="主题颜色">
         <p class="text-xs text-muted-foreground">
           主题色
@@ -58,8 +70,9 @@ function applyColor(value: string) {
           </button>
         </div>
         <div class="flex items-center gap-2">
-          <input type="color" :value="theme.brandColor" aria-label="选择自定义主题色" class="h-8 w-10 cursor-pointer rounded border bg-background p-1" @input="applyColor(($event.target as HTMLInputElement).value)"><input v-model="input" aria-label="主题色色值" class="h-8 min-w-0 flex-1 rounded border bg-background px-2 font-mono text-sm outline-none focus:border-primary focus:ring-2 focus:ring-ring/15" maxlength="7" @change="applyColor(input)" @keydown.enter.prevent="applyColor(input)">
+          <input type="color" :value="theme.brandColor" aria-label="选择自定义主题色" class="h-8 w-10 cursor-pointer rounded border bg-background p-1" @input="applyColor(($event.target as HTMLInputElement).value)"><input v-model="input" aria-label="主题色色值" :aria-invalid="!!error" :aria-describedby="error ? 'brand-color-error' : undefined" class="h-8 min-w-0 flex-1 rounded border bg-background px-2 font-mono text-sm outline-none focus:border-primary focus:ring-2 focus:ring-ring/15" maxlength="7" @change="applyColor(input)" @keydown.enter.prevent="applyColor(input)">
         </div>
+        <FieldError id="brand-color-error" :message="error" />
       </section>
     </PopoverContent>
   </Popover>

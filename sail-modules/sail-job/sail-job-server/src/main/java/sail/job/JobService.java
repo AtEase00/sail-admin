@@ -19,8 +19,11 @@ public class JobService {
     @Value("${sail.job.enabled:true}")
     private boolean enabled;
 
+    @Value("${sail.demo.enabled:false}")
+    private boolean demo;
+
     void available() {
-        if (!enabled) throw new BusinessException("任务调度已由运行配置关闭");
+        if (!enabled || demo) throw new BusinessException("任务调度已由运行配置关闭");
     }
 
     public List<Long> preview(JobModels.Input input) {
@@ -44,8 +47,9 @@ public class JobService {
         if (id == null) {
             return store.insert(
                     "INSERT INTO"
-                        + " sys_job(name,group_name,handler,parameters,schedule_type,cron,interval_seconds,zone_id,misfire_policy,timeout_seconds,max_retries,retry_delay_seconds,retention_days,created_at,updated_at)"
-                        + " VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                        + " sys_job(id,name,group_name,handler,parameters,schedule_type,cron,interval_seconds,zone_id,misfire_policy,timeout_seconds,max_retries,retry_delay_seconds,retention_days,created_at,updated_at)"
+                        + " VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                    com.baomidou.mybatisplus.core.toolkit.IdWorker.getId(),
                     input.name().strip(),
                     input.groupName().strip(),
                     input.handler(),

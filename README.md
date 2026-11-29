@@ -62,14 +62,14 @@ corepack pnpm dev --host localhost
 
 ## 验证
 
+本项目禁止编写和运行测试，验证仅进行静态检查、类型检查、编译及构建；详见 [项目开发技能](.agents/skills/sail-development/SKILL.md)。
+
 ```powershell
 # 仓库根目录
-.\mvnw.ps1 test
-.\mvnw.ps1 '-DskipTests' package
+.\mvnw.ps1 '-Dmaven.test.skip=true' package
 
 # sail-ui 目录
 corepack pnpm lint:fix
-corepack pnpm test:run
 corepack pnpm build
 ```
 
@@ -96,3 +96,5 @@ GitHub Actions 默认执行测试与构建；启用仓库变量 `SAIL_DEPLOY_ENA
 ## 来源与许可
 
 后端模块划分参考 [RuoYi Office](https://github.com/yuqing2026/ruoyi-office)，前端基于 [shadcn-vue-admin](https://github.com/Whbbit1999/shadcn-vue-admin)。保留 `licenses/ruoyi-office-MIT.txt`、`sail-ui/LICENSE` 及 [前端上游说明](sail-ui/README.upstream.md)。登录背景 GhostFibers 来自 [Vue Bits](https://vue-bits.dev/)，适用 `licenses/vue-bits-LICENSE.md` 中的 MIT + Commons Clause 条款，分发前核对其限制。
+
+接口加密、TOTP 验证器及演示环境的升级步骤见 [安全功能配置说明](docs/security-and-demo.md)。

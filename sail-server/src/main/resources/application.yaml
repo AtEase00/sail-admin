@@ -69,6 +69,8 @@ sa-token:
   is-log: false
   token-style: uuid
 sail:
+  demo:
+    enabled: false # 演示环境只放行 GET、登录、退出和 TOTP 验证；禁止其余写操作。
   job:
     enabled: true
     maintenance-delay-ms: 5000

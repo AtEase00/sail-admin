@@ -12,6 +12,5 @@
     <modules>
         <module>sail-common-core</module>
         <module>sail-common-web</module>
-        <module>sail-common-test</module>
     </modules>
 </project>

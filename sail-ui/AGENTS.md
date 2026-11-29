@@ -8,17 +8,13 @@
 
 Run `pnpm lint:fix` after code changes.
 
-If the project has tests configured (e.g. a `test` script), run them as well.
+禁止编写和运行测试；不得新增、修改或恢复测试类、测试文件、测试依赖、测试配置、测试脚本或 CI 测试步骤。
 
 ## Strong Constraints (Required)
 
 - Always run `pnpm build` for any non-trivial change (not just UI text).
-- If you modify core logic (e.g. `src/lib/**`, `src/utils/**`, `src/composables/**`, `src/services/**`, `src/router/**`, `src/stores/**`):
-  - If the repo has a test runner/script (e.g. `pnpm test` / `pnpm test:unit`): add/adjust automated tests in the same change and run the tests.
-  - If the repo still has no test runner:
-    - Tests are optional but strongly recommended.
-    - Add “Testing Notes” in the PR/commit description explaining the risk and the manual/alternative checks performed.
-    - Consider adding a minimal unit test setup (recommended) once the team decides to introduce testing.
+- 核心逻辑、公共组件、缺陷修复和重构同样禁止测试；不因旧文档或其他技能建议而补写测试。
+- 验证仅使用源码审查、静态检查、类型检查和构建，交付时如实报告这些检查的结果。
 
 ## Stack
 
@@ -32,7 +28,7 @@ If the project has tests configured (e.g. a `test` script), run them as well.
 ## Further Reading
 
 - `.agents/skills/shadcn-vue-admin/references/SYSTEM_KNOWLEDGE_MAP.md`
-- `.agents/skills/shadcn-vue-admin/references/testing-strategy.md`
+- `.agents/skills/shadcn-vue-admin/references/verification.md`
 
 ## Required UI conventions
 

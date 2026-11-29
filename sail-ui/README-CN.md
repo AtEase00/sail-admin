@@ -92,9 +92,6 @@ pnpm build:analyze   # 构建并生成包体积分析报告（ANALYZE=true）
 pnpm preview         # 预览生产构建产物
 pnpm lint            # 执行 ESLint 代码检查
 pnpm lint:fix        # 自动修复代码规范问题
-pnpm test            # 运行单元测试（监听模式）
-pnpm test:run        # 运行单元测试（单次）
-pnpm test:coverage   # 运行单元测试并生成覆盖率报告
 pnpm release         # 使用 bumpp 升级版本
 ```
 

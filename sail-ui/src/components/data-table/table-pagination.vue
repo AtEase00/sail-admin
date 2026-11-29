@@ -11,15 +11,17 @@ import type { DataTableInstance } from './table'
 
 interface DataTablePaginationProps {
   table: DataTableInstance<T>
+  disabled?: boolean
 }
 const props = defineProps<DataTablePaginationProps>()
 
 const currentPage = computed(() => props.table.atoms.pagination.get().pageIndex + 1)
 const currentPageSize = computed(() => props.table.atoms.pagination.get().pageSize)
-const totalPages = computed(() => props.table.getPageCount())
+const totalPages = computed(() => Math.max(1, props.table.getPageCount()))
 const canPreviousPage = computed(() => props.table.getCanPreviousPage())
 const canNextPage = computed(() => props.table.getCanNextPage())
 
+/** 仅接受有效条数，加载期间由组件禁用分页交互。 */
 function handlePageSizeChange(value: unknown) {
   if (typeof value !== 'string' && typeof value !== 'number')
     return
@@ -39,6 +41,7 @@ function handlePageSizeChange(value: unknown) {
           Rows per page
         </p>
         <Select
+          :disabled="disabled"
           :model-value="`${currentPageSize}`"
           @update:model-value="handlePageSizeChange"
         >
@@ -59,7 +62,7 @@ function handlePageSizeChange(value: unknown) {
         <Button
           variant="outline"
           class="hidden size-8 p-0 lg:flex"
-          :disabled="!canPreviousPage"
+          :disabled="disabled || !canPreviousPage"
           @click="table.firstPage()"
         >
           <span class="sr-only">Go to first page</span>
@@ -68,7 +71,7 @@ function handlePageSizeChange(value: unknown) {
         <Button
           variant="outline"
           class="size-8 p-0"
-          :disabled="!canPreviousPage"
+          :disabled="disabled || !canPreviousPage"
           @click="table.previousPage()"
         >
           <span class="sr-only">Go to previous page</span>
@@ -77,7 +80,7 @@ function handlePageSizeChange(value: unknown) {
         <Button
           variant="outline"
           class="size-8 p-0"
-          :disabled="!canNextPage"
+          :disabled="disabled || !canNextPage"
           @click="table.nextPage()"
         >
           <span class="sr-only">Go to next page</span>
@@ -86,7 +89,7 @@ function handlePageSizeChange(value: unknown) {
         <Button
           variant="outline"
           class="hidden size-8 p-0 lg:flex"
-          :disabled="!canNextPage"
+          :disabled="disabled || !canNextPage"
           @click="table.lastPage()"
         >
           <span class="sr-only">Go to last page</span>

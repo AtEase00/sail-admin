@@ -11,7 +11,9 @@ import { useMessageError } from '@/composables/use-message-error'
 import { request } from '@/lib/api-client'
 import { errorMessage, message as feedback } from '@/lib/message'
 import AdvancedTable from '@/sail/components/AdvancedTable.vue'
+import FieldError from '@/sail/components/FieldError.vue'
 import ListPagination from '@/sail/components/ListPagination.vue'
+import ListState from '@/sail/components/ListState.vue'
 import MessageContentView from '@/sail/components/MessageContentView.vue'
 import MessageEditor from '@/sail/components/MessageEditor.vue'
 import MessageTheme from '@/sail/components/MessageTheme.vue'
@@ -39,6 +41,14 @@ const formError = useMessageError()
 const editOpen = ref(false)
 const editing = ref<number>()
 const form = reactive({ code: '', name: '', title: '', content: '', enabled: true })
+const validationAttempted = ref(false)
+// 字段规则只负责提供文案，显示与无障碍反馈交给公共组件。
+const fieldErrors = computed(() => ({
+  name: validationAttempted.value && !form.name.trim() ? '请填写模板名称' : '',
+  code: validationAttempted.value && !form.code.trim() ? '请填写模板编码' : '',
+  title: validationAttempted.value && !form.title.trim() ? '请填写消息标题' : '',
+  content: validationAttempted.value && !form.content.replace(/<[^>]*>/g, '').trim() ? '请填写模板正文' : '',
+}))
 const previewOpen = ref(false)
 const previewTemplate = ref<MessageTemplate>()
 const values = reactive<Record<string, string>>({})
@@ -86,16 +96,16 @@ function edit(row?: MessageTemplate) {
   editing.value = row?.id
   Object.assign(form, row ? { code: row.code, name: row.name, title: row.title, content: row.content, enabled: row.enabled } : { code: '', name: '', title: '', content: '', enabled: true })
   formError.value = ''
+  validationAttempted.value = false
   editOpen.value = true
 }
 /** 校验模板必填内容并提交真实新增或更新接口。 */
 async function save() {
   if (saving.value)
     return
-  if (!form.code.trim() || !form.name.trim() || !form.title.trim() || !form.content.replace(/<[^>]*>/g, '').trim()) {
-    formError.value = '请填写编码、名称、标题与正文'
+  validationAttempted.value = true
+  if (Object.values(fieldErrors.value).some(Boolean))
     return
-  }
   saving.value = true
   formError.value = ''
   try {
@@ -192,7 +202,7 @@ onMounted(load)
               </td>
             </tr><tr v-if="!rows.length">
               <td :colspan="visibleColumns.length + 1" class="p-12 text-center text-muted-foreground">
-                {{ busy ? '正在读取模板…' : '暂无符合条件的消息模板' }}
+                <ListState :loading="busy" :error="error" />
               </td>
             </tr>
           </tbody>
@@ -204,9 +214,9 @@ onMounted(load)
     <Modal v-model:open="editOpen" :mask-closable="false" :title="editing ? '编辑消息模板' : '新增消息模板'" :width="860" :z-index="60" ok-text="保存模板" cancel-text="取消" :confirm-loading="saving" @ok="save">
       <div class="space-y-5 py-4">
         <div class="grid gap-4 sm:grid-cols-2">
-          <label class="space-y-2"><span class="block text-sm">模板名称 <span class="text-destructive">*</span></span><AInput v-model:value="form.name" :maxlength="100" placeholder="便于选择的模板名称" /></label><label class="space-y-2"><span class="block text-sm">模板编码 <span class="text-destructive">*</span></span><AInput v-model:value="form.code" :maxlength="64" placeholder="英文开头，可包含数字、下划线" /></label>
-        </div><label class="block space-y-2"><span class="block text-sm">消息标题 <span class="text-destructive">*</span></span><AInput v-model:value="form.title" :maxlength="200" placeholder="支持 ${变量名}" /></label><div class="space-y-2">
-          <span class="text-sm">模板正文 <span class="text-destructive">*</span></span><MessageEditor v-model="form.content" placeholder="编写正文，使用 ${name} 声明变量" />
+          <label class="space-y-2"><span class="block text-sm">模板名称 <span class="text-destructive">*</span></span><AInput v-model:value="form.name" :maxlength="100" placeholder="便于选择的模板名称" :aria-invalid="!!fieldErrors.name" :aria-describedby="fieldErrors.name ? 'template-name-error' : undefined" /><FieldError id="template-name-error" :message="fieldErrors.name" /></label><label class="space-y-2"><span class="block text-sm">模板编码 <span class="text-destructive">*</span></span><AInput v-model:value="form.code" :maxlength="64" placeholder="英文开头，可包含数字、下划线" :aria-invalid="!!fieldErrors.code" :aria-describedby="fieldErrors.code ? 'template-code-error' : undefined" /><FieldError id="template-code-error" :message="fieldErrors.code" /></label>
+        </div><label class="block space-y-2"><span class="block text-sm">消息标题 <span class="text-destructive">*</span></span><AInput v-model:value="form.title" :maxlength="200" placeholder="支持 ${变量名}" :aria-invalid="!!fieldErrors.title" :aria-describedby="fieldErrors.title ? 'template-title-error' : undefined" /><FieldError id="template-title-error" :message="fieldErrors.title" /></label><div class="space-y-2">
+          <span class="text-sm">模板正文 <span class="text-destructive">*</span></span><MessageEditor v-model="form.content" :error="fieldErrors.content" placeholder="编写正文，使用 ${name} 声明变量" />
         </div><div class="flex flex-wrap items-center justify-between gap-3">
           <span class="text-xs text-muted-foreground">已识别变量：{{ variables.join('、') || '无' }}</span><span class="flex items-center gap-2 text-sm">启用模板<ASwitch v-model:checked="form.enabled" aria-label="启用模板" /></span>
         </div>

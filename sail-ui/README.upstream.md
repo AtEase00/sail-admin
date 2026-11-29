@@ -92,9 +92,6 @@ pnpm build:analyze   # Build with bundle visualizer (ANALYZE=true)
 pnpm preview         # Preview production build
 pnpm lint            # ESLint check
 pnpm lint:fix        # Auto fix lint issues
-pnpm test            # Run unit tests in watch mode
-pnpm test:run        # Run unit tests once
-pnpm test:coverage   # Run unit tests with coverage
 pnpm release         # Bump version with bumpp
 ```
 

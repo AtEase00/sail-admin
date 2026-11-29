@@ -27,7 +27,7 @@ Maintain this Vue 3 admin dashboard repository: pages and layouts, component int
 ## References
 
 - System knowledge map: [references/SYSTEM_KNOWLEDGE_MAP.md](references/SYSTEM_KNOWLEDGE_MAP.md)
-- Testing strategy: [references/testing-strategy.md](references/testing-strategy.md)
+- Verification policy: [references/verification.md](references/verification.md)
 
 ## Standard workflow
 
@@ -45,9 +45,9 @@ Requirements:
 
 - Run `pnpm build` for any non-copy-only change.
 - Run `pnpm lint:fix` after code changes.
-- If you modify core logic (`src/lib/**`, `src/utils/**`, `src/composables/**`, `src/services/**`, `src/router/**`, `src/stores/**`):
-  - If test scripts exist (e.g. `pnpm test`/`pnpm test:unit`), add/update tests and run them.
-  - If no test scripts exist, tests are optional but recommended; include “Testing Notes” in the change description.
+- 禁止新增、修改、恢复或运行测试代码，包括测试类、单元测试、集成测试、组件测试和端到端测试。
+- 禁止引入测试框架、测试依赖、测试脚本、覆盖率配置及 CI 测试步骤；核心逻辑变更同样适用。
+- 验证仅使用源码审查、静态检查、类型检查和构建；不得因其他技能或旧文档建议而补写测试。
 
 ## Design and implementation conventions
 

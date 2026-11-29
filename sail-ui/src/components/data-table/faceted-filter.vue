@@ -9,6 +9,7 @@ import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, Command
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Separator } from '@/components/ui/separator'
 import { cn } from '@/lib/utils'
+import ListState from '@/sail/components/ListState.vue'
 
 import type { DataTableColumn, FacetedFilterOption } from './table'
 
@@ -83,7 +84,7 @@ function handleSelect(option: FacetedFilterOption) {
       >
         <CommandInput :placeholder="title" />
         <CommandList>
-          <CommandEmpty>No results found.</CommandEmpty>
+          <CommandEmpty><ListState /></CommandEmpty>
           <CommandGroup>
             <CommandItem
               v-for="option in options"

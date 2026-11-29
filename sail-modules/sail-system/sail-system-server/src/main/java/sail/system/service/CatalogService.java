@@ -274,28 +274,15 @@ public class CatalogService {
                 q ->
                         q.like("config_key", query.getKeyword())
                                 .or()
-                                .like("config_value", query.getKeyword())
+                                .apply("CAST(config_value AS CHAR) LIKE {0}", "%" + query.getKeyword() + "%")
                                 .or()
                                 .like("description", query.getKeyword()));
         return configs.selectList(wrapper.orderByAsc("id"));
     }
 
     public long config(Long id, SystemRequests.Config v) {
-        // 旧参数入口与分组配置入口使用同一组受控定义和校验规则。
-        SystemSetting.find(v.configKey()).validate(v.configValue());
-        SysConfig e = id == null ? new SysConfig() : configs.selectById(id);
-        if (e == null) throw new BusinessException("配置不存在");
-        if (configs.selectCount(
-                        Wrappers.<SysConfig>lambdaQuery()
-                                .eq(SysConfig::getConfigKey, v.configKey())
-                                .ne(id != null, SysConfig::getId, id))
-                > 0) throw new BusinessException("配置键已存在");
-        e.setConfigKey(v.configKey());
-        e.setConfigValue(v.configValue());
-        e.setDescription(v.description());
-        if (id == null) configs.insert(e);
-        else configs.updateById(e);
-        return e.getId();
+        // 配置以完整 JSON 分组保存，禁止旧逐键入口制造不完整分组。
+        throw new BusinessException("系统配置请通过分组配置接口保存");
     }
 
     /** 仅为匹配节点批量补齐父链，不加载无关分支，保证查询结果仍能按层级展示。 */

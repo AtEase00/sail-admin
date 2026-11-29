@@ -12,6 +12,7 @@ import { useMessageError } from '@/composables/use-message-error'
 import { request } from '@/lib/api-client'
 import { errorMessage, message as feedback } from '@/lib/message'
 import SailForm from '@/sail/components/SailForm.vue'
+import TotpSettings from '@/sail/components/TotpSettings.vue'
 import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from '@/sail/password-policy'
 import { useAuthStore } from '@/stores/auth'
 
@@ -25,6 +26,8 @@ const profileError = useMessageError()
 const busy = ref(false)
 const error = useMessageError()
 const form = reactive({ oldPassword: '', newPassword: '', confirmation: '' })
+// 跨字段规则由业务定义，错误展示与聚焦统一交给公共表单。
+const passwordErrors = computed(() => ({ 'confirm-password': form.confirmation && form.newPassword !== form.confirmation ? '两次新密码不一致' : '' }))
 const changed = computed(() => nickname.value.trim() !== auth.identity?.user.nickname)
 const joinedAt = computed(() => profile.value?.createdAt?.replace('T', ' ').slice(0, 16) || '—')
 
@@ -82,7 +85,6 @@ async function submit() {
     return
   error.value = ''
   if (form.newPassword !== form.confirmation) {
-    error.value = '两次新密码不一致'
     return
   }
   busy.value = true
@@ -159,6 +161,7 @@ onDeactivated(clearPasswords)
         </div>
       </aside>
       <div class="min-w-0 space-y-5">
+        <TotpSettings />
         <section class="rounded-xl border bg-background p-5 sm:p-6" aria-labelledby="profile-title">
           <h2 id="profile-title" class="flex items-center gap-2 font-semibold">
             <UserRound class="size-4 text-muted-foreground" />基本资料
@@ -187,7 +190,7 @@ onDeactivated(clearPasswords)
             <ShieldCheck class="size-4 text-muted-foreground" />账号安全
           </h2>
 
-          <SailForm class="mt-5 space-y-4" @submit.prevent="submit">
+          <SailForm class="mt-5 space-y-4" :errors="passwordErrors" @submit.prevent="submit">
             <div class="space-y-2">
               <Label for="old-password">当前密码</Label>
               <Input id="old-password" v-model="form.oldPassword" type="password" required autocomplete="current-password" :disabled="busy" />

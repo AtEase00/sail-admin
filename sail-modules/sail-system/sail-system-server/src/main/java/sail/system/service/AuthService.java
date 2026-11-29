@@ -22,8 +22,9 @@ import java.util.Map;
 @RequiredArgsConstructor
 public class AuthService {
     private final SysUserMapper users;
-    private final sail.system.mapper.SysConfigMapper configs;
+    private final sail.system.api.SystemConfigReader configs;
     private final UserCredentialService credentials;
+    private final TotpService totp;
 
     public Map<String, Object> login(SystemRequests.Login request) {
         // 账号不存在和密码错误使用相同响应，失败计数存数据库以支持多实例。
@@ -66,21 +67,45 @@ public class AuthService {
                                             .plusMinutes(setting("login.lock_minutes", 15))));
             throw new BusinessException(401, "账号或密码错误");
         }
+        // 已绑定账号必须通过 TOTP；未绑定账号转入首次绑定，不提前创建登录会话。
+        if (!totp.enabled(user.getId())) return totp.beginLoginEnrollment(user.getId());
+        if (cn.hutool.core.util.StrUtil.isBlank(request.totpCode()))
+            throw new BusinessException(428, "请输入验证器中的六位验证码");
+        totp.verify(user.getId(), request.totpCode());
         users.update(
                 null,
                 Wrappers.<SysUser>lambdaUpdate()
                         .eq(SysUser::getId, user.getId())
                         .set(SysUser::getFailedAttempts, 0)
                         .set(SysUser::getLockedUntil, null));
-        // Redis 会话交由 Sa-Token 管理，返回真实登录令牌。
-        StpUtil.login(user.getId());
+        return createSession(user.getId());
+    }
+
+    /** 校验首次绑定验证码后再建立会话，绑定挑战不能直接作为登录令牌使用。 */
+    public Map<String, Object> completeLoginEnrollment(String enrollmentToken, String code) {
+        long userId = totp.enrollmentUserId(enrollmentToken);
+        SysUser user = users.selectById(userId);
+        if (user == null || user.getStatus() != 1
+                || (user.getLockedUntil() != null && user.getLockedUntil().isAfter(LocalDateTime.now())))
+            throw new BusinessException(401, "账号不可用或暂时锁定");
+        totp.completeLoginEnrollment(enrollmentToken, code);
+        users.update(
+                null,
+                Wrappers.<SysUser>lambdaUpdate()
+                        .eq(SysUser::getId, userId)
+                        .set(SysUser::getFailedAttempts, 0)
+                        .set(SysUser::getLockedUntil, null));
+        return createSession(userId);
+    }
+
+    /** 仅在密码及必需的 TOTP 步骤完成后签发正式会话。 */
+    private Map<String, Object> createSession(long userId) {
+        StpUtil.login(userId);
         return Map.of(
-                "tokenName",
-                StpUtil.getTokenName(),
-                "tokenValue",
-                StpUtil.getTokenValue(),
-                "timeout",
-                StpUtil.getTokenTimeout());
+                "requiresTotpEnrollment", false,
+                "tokenName", StpUtil.getTokenName(),
+                "tokenValue", StpUtil.getTokenValue(),
+                "timeout", StpUtil.getTokenTimeout());
     }
 
     @Transactional
@@ -93,10 +118,7 @@ public class AuthService {
 
     private int setting(String key, int initial) {
         // 初始化脚本保证配置存在，缺失时明确使用产品默认策略。
-        var c =
-                configs.selectOne(
-                        Wrappers.<sail.system.entity.SysConfig>lambdaQuery()
-                                .eq(sail.system.entity.SysConfig::getConfigKey, key));
-        return c == null ? initial : Integer.parseInt(c.getConfigValue());
+        String value = configs.value(key);
+        return value == null ? initial : Integer.parseInt(value);
     }
 }

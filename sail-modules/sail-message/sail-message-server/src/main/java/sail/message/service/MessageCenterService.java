@@ -29,22 +29,22 @@ import java.util.stream.Collectors;
 @Service
 @RequiredArgsConstructor
 public class MessageCenterService implements FileReferenceGuard {
+    @org.springframework.beans.factory.annotation.Value("${sail.demo.enabled:false}")
+    private boolean demo;
     private final MessageCenterRepository store;
     private final MessageAudienceDirectory directory;
     private final FileLookup files;
     private final MessageContent content;
     private final ObjectMapper json;
     private final ApplicationEventPublisher events;
+    private final sail.system.api.SystemConfigReader configs;
 
     /** 配置必须真实存在且合法，缺失时明确拒绝，不能随意替代为其他参数。 */
     public int setting(String key) {
-        var row =
-                store.one(
-                        "SELECT config_value FROM sys_config WHERE config_key=:key AND deleted=0",
-                        Map.of("key", key));
-        if (row == null || !String.valueOf(row.get("configValue")).matches("[0-9]{1,6}"))
+        String value = configs.value(key);
+        if (value == null || !value.matches("[0-9]{1,6}"))
             throw new BusinessException("消息配置缺失或不合法：" + key);
-        return Integer.parseInt(row.get("configValue").toString());
+        return Integer.parseInt(value);
     }
 
     /** 发布页面读取可生效配置，消息提醒开关亦供个人入口读取。 */
@@ -117,8 +117,8 @@ public class MessageCenterService implements FileReferenceGuard {
             id =
                     store.insert(
                             "INSERT INTO"
-                                + " message_task(sender_id,request_key,title,content,summary,category,priority,require_confirmation,pinned,action_path,template_code,audience_json,scheduled_at,expires_at,status,display_mode)"
-                                + " VALUES(:sender,:key,:title,:content,:summary,:category,:priority,:confirmation,:pinned,:path,:template,:audience,:scheduled,:expires,'DRAFT',:displayMode)",
+                                + " message_task(id,sender_id,request_key,title,content,summary,category,priority,require_confirmation,pinned,action_path,template_code,audience_json,scheduled_at,expires_at,status,display_mode)"
+                                + " VALUES(:id,:sender,:key,:title,:content,:summary,:category,:priority,:confirmation,:pinned,:path,:template,:audience,:scheduled,:expires,'DRAFT',:displayMode)",
                             args);
         else {
             args.put("id", id);
@@ -137,6 +137,8 @@ public class MessageCenterService implements FileReferenceGuard {
                     Map.of(
                             "task",
                             id,
+                            "rowId",
+                            com.baomidou.mybatisplus.core.toolkit.IdWorker.getId(),
                             "file",
                             attachment.id(),
                             "name",
@@ -146,8 +148,8 @@ public class MessageCenterService implements FileReferenceGuard {
                             "size",
                             attachment.size()));
         store.batch(
-                "INSERT INTO message_attachment(task_id,file_id,name,content_type,file_size)"
-                        + " VALUES(:task,:file,:name,:type,:size)",
+                "INSERT INTO message_attachment(id,task_id,file_id,name,content_type,file_size)"
+                        + " VALUES(:rowId,:task,:file,:name,:type,:size)",
                 rows);
         return task(id);
     }
@@ -265,6 +267,7 @@ public class MessageCenterService implements FileReferenceGuard {
         for (var person : people) {
             Map<String, Object> item = new LinkedHashMap<>();
             item.put("task", id);
+            item.put("rowId", com.baomidou.mybatisplus.core.toolkit.IdWorker.getId());
             item.put("user", person.id());
             item.put("username", person.username());
             item.put("nickname", person.nickname());
@@ -297,8 +300,8 @@ public class MessageCenterService implements FileReferenceGuard {
     /** 每批不超过固定写入大小，快照落库与发布状态在同一事务提交。 */
     private void insertRecipients(List<Map<String, ?>> batch) {
         store.batch(
-                "INSERT INTO message_recipient(task_id,user_id,username,nickname,dept_name)"
-                        + " VALUES(:task,:user,:username,:nickname,:dept)",
+                "INSERT INTO message_recipient(id,task_id,user_id,username,nickname,dept_name)"
+                        + " VALUES(:rowId,:task,:user,:username,:nickname,:dept)",
                 batch);
     }
 
@@ -640,6 +643,8 @@ public class MessageCenterService implements FileReferenceGuard {
             row.put("attachments", List.of());
             return row;
         }
+        // 演示查看不生成已读回执，返回数据库真实状态。
+        if (demo) return row;
         read(List.of(id));
         row.put("readFlag", true);
         var receipt =

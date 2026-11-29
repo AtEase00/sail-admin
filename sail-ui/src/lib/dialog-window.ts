@@ -1,9 +1,9 @@
 import { Maximize2, Minimize2 } from '@lucide/vue'
 import { h, render } from 'vue'
 
-/** 统一适配 Reka、Ant 弹窗及抽屉，保留各组件原有的关闭、焦点和遮罩管理。 */
-const surfaceSelector = '[data-slot="dialog-content"], [data-slot="alert-dialog-content"], [data-slot="sheet-content"], [data-slot="drawer-content"], .ant-modal-content, .ant-drawer-content'
-const headerSelector = '[data-slot="dialog-header"], [data-slot="alert-dialog-header"], [data-slot="sheet-header"], [data-slot="drawer-header"], .ant-modal-header, .ant-modal-confirm-title, .ant-drawer-header'
+/** 统一适配 Reka、Ant 弹窗，保留各组件原有的关闭、焦点和遮罩管理。 */
+const surfaceSelector = '[data-slot="dialog-content"], [data-slot="alert-dialog-content"], .ant-modal-content'
+const headerSelector = '[data-slot="dialog-header"], [data-slot="alert-dialog-header"], .ant-modal-header, .ant-modal-confirm-title'
 const interactiveSelector = 'button, a, input, textarea, select, [role="button"], [role="combobox"], [contenteditable="true"]'
 const positionProperties = ['position', 'inset', 'left', 'top', 'right', 'bottom', 'width', 'height', 'max-width', 'max-height', 'margin', 'margin-top', 'margin-right', 'margin-bottom', 'margin-left', 'transform', 'translate'] as const
 
@@ -34,21 +34,23 @@ export function attachDialogWindow(surface: HTMLElement) {
   if (!header)
     return
   // Ant 的尺寸与位移由外层容器管理，不能只移动内容造成遮罩点击区域错位。
-  const frame = surface.closest<HTMLElement>('.ant-modal, .ant-drawer-content-wrapper') ?? surface
+  const frame = surface.closest<HTMLElement>('.ant-modal') ?? surface
   const restoreInitial = savePosition(frame)
   let restoreWindow: (() => void) | undefined
   let fullscreen = false
   let positioned = false
   let drag: { id: number, x: number, y: number, left: number, top: number } | undefined
+  // 顶部热区覆盖标题周围的留白；关闭和全屏按钮保持独立点击层级。
+  const dragZone = document.createElement('div')
+  dragZone.className = 'sail-window-drag-zone'
+  dragZone.setAttribute('aria-hidden', 'true')
+  surface.appendChild(dragZone)
   const control = document.createElement('button')
   control.type = 'button'
   control.className = 'sail-window-toggle'
   surface.appendChild(control)
   surface.classList.add('sail-window')
   header.classList.add('sail-window-header')
-  const hadVaulDragLock = header.hasAttribute('data-vaul-no-drag')
-  // 移动端抽屉标题使用统一拖动，不与 Vaul 的下拉关闭手势争抢指针。
-  header.setAttribute('data-vaul-no-drag', '')
 
   /** 同步图标、提示和辅助技术状态，不参与业务表单提交。 */
   function updateControl() {
@@ -71,7 +73,7 @@ export function attachDialogWindow(surface: HTMLElement) {
       bottom: 'auto',
       width: `${Math.min(rect.width, window.innerWidth)}px`,
       maxWidth: '100dvw',
-      maxHeight: `${Math.min(rect.height, window.innerHeight)}px`,
+      maxHeight: '100dvh',
       margin: '0',
       transform: 'none',
       translate: 'none',
@@ -82,11 +84,12 @@ export function attachDialogWindow(surface: HTMLElement) {
 
   /** 拖动结束释放捕获；不拦截冒泡，保留 Reka 对内部指针的判断。 */
   function endDrag() {
-    if (!drag)
+    const id = drag?.id
+    if (id === undefined)
       return
-    if (header!.hasPointerCapture?.(drag.id))
-      header!.releasePointerCapture(drag.id)
     drag = undefined
+    if (surface.hasPointerCapture?.(id))
+      surface.releasePointerCapture(id)
     header!.classList.remove('sail-window-dragging')
   }
 
@@ -123,12 +126,15 @@ export function attachDialogWindow(surface: HTMLElement) {
 
   /** 只有标题空白区域响应主指针，按钮、输入框和链接继续执行原有行为。 */
   function startDrag(event: PointerEvent) {
-    if (fullscreen || event.button !== 0 || (event.target as Element).closest(interactiveSelector))
+    if (fullscreen || event.button !== 0)
+      return
+    const target = event.target as Element
+    if (target.closest(interactiveSelector) || (!header!.contains(target) && target !== dragZone))
       return
     const rect = frame.getBoundingClientRect()
     place(rect.left, rect.top)
     drag = { id: event.pointerId, x: event.clientX, y: event.clientY, left: rect.left, top: rect.top }
-    header!.setPointerCapture?.(event.pointerId)
+    surface.setPointerCapture?.(event.pointerId)
     header!.classList.add('sail-window-dragging')
     event.preventDefault()
   }
@@ -142,9 +148,22 @@ export function attachDialogWindow(surface: HTMLElement) {
 
   /** 双击标题切换窗口状态，避免影响标题中业务控件。 */
   function doubleClick(event: MouseEvent) {
-    if (!(event.target as Element).closest(interactiveSelector))
+    const target = event.target as Element
+    if (!target.closest(interactiveSelector) && (header!.contains(target) || target === dragZone))
       toggleFullscreen()
   }
+
+  /** 标题高度或窗口宽度变化后同步热区，覆盖顶部留白但不遮挡正文。 */
+  function syncDragZone() {
+    const height = Math.max(40, header!.getBoundingClientRect().bottom - surface.getBoundingClientRect().top)
+    const value = `${height}px`
+    if (dragZone.style.height !== value)
+      dragZone.style.height = value
+  }
+  const headerObserver = new ResizeObserver(syncDragZone)
+  headerObserver.observe(header)
+  headerObserver.observe(surface)
+  syncDragZone()
 
   /** 视口缩小时收回越界窗口，全屏尺寸由动态视口单位自动跟随。 */
   function resize() {
@@ -168,12 +187,12 @@ export function attachDialogWindow(surface: HTMLElement) {
   }
 
   control.addEventListener('click', toggleFullscreen)
-  header.addEventListener('pointerdown', startDrag)
-  header.addEventListener('pointermove', moveDrag)
-  header.addEventListener('pointerup', endDrag)
-  header.addEventListener('pointercancel', endDrag)
-  header.addEventListener('lostpointercapture', endDrag)
-  header.addEventListener('dblclick', doubleClick)
+  surface.addEventListener('pointerdown', startDrag)
+  surface.addEventListener('pointermove', moveDrag)
+  surface.addEventListener('pointerup', endDrag)
+  surface.addEventListener('pointercancel', endDrag)
+  surface.addEventListener('lostpointercapture', endDrag)
+  surface.addEventListener('dblclick', doubleClick)
   window.addEventListener('resize', resize)
   updateControl()
 
@@ -183,19 +202,19 @@ export function attachDialogWindow(surface: HTMLElement) {
     dispose() {
       reset()
       control.removeEventListener('click', toggleFullscreen)
-      header.removeEventListener('pointerdown', startDrag)
-      header.removeEventListener('pointermove', moveDrag)
-      header.removeEventListener('pointerup', endDrag)
-      header.removeEventListener('pointercancel', endDrag)
-      header.removeEventListener('lostpointercapture', endDrag)
-      header.removeEventListener('dblclick', doubleClick)
+      surface.removeEventListener('pointerdown', startDrag)
+      surface.removeEventListener('pointermove', moveDrag)
+      surface.removeEventListener('pointerup', endDrag)
+      surface.removeEventListener('pointercancel', endDrag)
+      surface.removeEventListener('lostpointercapture', endDrag)
+      surface.removeEventListener('dblclick', doubleClick)
+      headerObserver.disconnect()
+      dragZone.remove()
       window.removeEventListener('resize', resize)
       render(null, control)
       control.remove()
       surface.classList.remove('sail-window')
       header.classList.remove('sail-window-header')
-      if (!hadVaulDragLock)
-        header.removeAttribute('data-vaul-no-drag')
     },
   }
 }
@@ -209,7 +228,7 @@ export function installDialogWindows(root: HTMLElement = document.body) {
         controller.dispose()
         windows.delete(surface)
       }
-      else if (surface.dataset.state === 'closed' || surface.closest('[style*="display: none"], .ant-drawer:not(.ant-drawer-open)')) {
+      else if (surface.dataset.state === 'closed' || surface.closest('[style*="display: none"]')) {
         controller.reset()
       }
     }

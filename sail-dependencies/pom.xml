@@ -63,11 +63,6 @@
             </dependency>
             <dependency>
                 <groupId>sail</groupId>
-                <artifactId>sail-common-test</artifactId>
-                <version>1.0.0</version>
-            </dependency>
-            <dependency>
-                <groupId>sail</groupId>
                 <artifactId>sail-framework-web</artifactId>
                 <version>1.0.0</version>
             </dependency>
@@ -160,11 +155,6 @@
                 <groupId>org.apache.poi</groupId>
                 <artifactId>poi-scratchpad</artifactId>
                 <version>6.0.0</version>
-            </dependency>
-            <dependency>
-                <groupId>com.github.fppt</groupId>
-                <artifactId>jedis-mock</artifactId>
-                <version>1.1.12</version>
             </dependency>
             <dependency><groupId>sail</groupId><artifactId>sail-job-api</artifactId><version>1.0.0</version></dependency>
             <dependency><groupId>sail</groupId><artifactId>sail-job-server</artifactId><version>1.0.0</version></dependency>

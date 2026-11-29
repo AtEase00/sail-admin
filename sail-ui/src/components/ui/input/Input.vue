@@ -20,7 +20,7 @@ const inputClass = computed(() => cn('file:text-foreground placeholder:text-mute
 </script>
 
 <template>
-  <div v-if="type === 'password'" class="relative min-w-0 w-full">
+  <div v-if="type === 'password'" data-password-input class="relative min-w-0 w-full">
     <input v-bind="attrs" v-model="modelValue" data-slot="input" :type="visible ? 'text' : 'password'" :class="cn(inputClass, 'pr-9')">
     <button type="button" :disabled="attrs.disabled !== undefined && attrs.disabled !== false" :aria-label="visible ? '隐藏密码' : '显示密码'" :aria-pressed="visible" class="absolute top-1/2 right-2 -translate-y-1/2 rounded p-1 text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/30" @click="visible = !visible"><component :is="visible ? EyeOff : Eye" class="size-4" /></button>
   </div>

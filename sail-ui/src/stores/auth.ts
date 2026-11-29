@@ -1,7 +1,7 @@
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 
-import type { Identity, LoginRequest, LoginResult, MenuInfo } from '@/services/types/sail'
+import type { Identity, LoginOutcome, LoginRequest, LoginResult, MenuInfo } from '@/services/types/sail'
 
 import { request } from '@/lib/api-client'
 import { readToken, writeToken } from '@/lib/session-token'
@@ -55,8 +55,20 @@ export const useAuthStore = defineStore('user', () => {
     return promise
   }
   /** 提交真实凭据并加载新会话的身份与权限。 */
-  async function signIn(credentials: LoginRequest) {
-    const result = await request<LoginResult>('/system/auth/login', 'POST', { ...credentials })
+  async function signIn(credentials: LoginRequest): Promise<LoginOutcome> {
+    const result = await request<LoginOutcome>('/system/auth/login', 'POST', { ...credentials })
+    if (result.requiresTotpEnrollment)
+      return result
+    await acceptSession(result)
+    return result
+  }
+  /** 首次验证器绑定成功后，接收服务端签发的正式会话。 */
+  async function completeEnrollment(enrollmentToken: string, code: string) {
+    const result = await request<LoginResult>('/system/auth/totp/enroll', 'POST', { enrollmentToken, code })
+    await acceptSession(result)
+  }
+  /** 登录凭据通过后统一保存会话并读取实际身份权限。 */
+  async function acceptSession(result: LoginResult) {
     reset()
     writeToken(result.tokenValue)
     token.value = result.tokenValue
@@ -74,5 +86,5 @@ export const useAuthStore = defineStore('user', () => {
     await request('/system/auth/logout', 'POST')
     reset()
   }
-  return { token, identity, menus, isLogin, isAdmin, can, reset, hydrate, signIn, signOut }
+  return { token, identity, menus, isLogin, isAdmin, can, reset, hydrate, signIn, completeEnrollment, signOut }
 })

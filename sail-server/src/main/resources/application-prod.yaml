@@ -21,6 +21,10 @@ spring:
 server:
   port: 8080
 sail:
+  transport:
+    # 部署环境必须注入同一 RSA 密钥对的 Base64 DER 公钥和 PKCS#8 私钥。
+    public-key: ${SAIL_API_PUBLIC_KEY:}
+    private-key: ${SAIL_API_PRIVATE_KEY:}
   security:
     master-key: ''
   bootstrap:

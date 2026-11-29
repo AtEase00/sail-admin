@@ -7,9 +7,8 @@ import { fileURLToPath, URL } from 'node:url'
 import { visualizer } from 'rollup-plugin-visualizer'
 import AutoImport from 'unplugin-auto-import/vite'
 import Component from 'unplugin-vue-components/vite'
-import { loadEnv } from 'vite'
+import { defineConfig, loadEnv } from 'vite'
 import Layouts from 'vite-plugin-vue-layouts'
-import { defineConfig } from 'vitest/config'
 import { VueRouterAutoImports } from 'vue-router/unplugin'
 import VueRouter from 'vue-router/vite'
 
@@ -65,21 +64,5 @@ export default defineConfig(({ mode }) => {
       },
     },
 
-    test: {
-      coverage: {
-        provider: 'v8',
-        reporter: ['text', 'html'],
-        include: [
-          'src/lib/**/*.ts',
-          'src/services/**/*.ts',
-          'src/stores/**/*.ts',
-          'src/composables/**/*.ts',
-          'src/utils/**/*.ts',
-          'src/validators/**/*.ts',
-          'src/router/guard/**/*.ts',
-        ],
-        exclude: ['src/**/*.d.ts'],
-      },
-    },
   }
 })

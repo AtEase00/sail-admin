@@ -23,7 +23,8 @@ public class SecurityConfiguration implements WebMvcConfigurer {
         registry.addInterceptor(new SaInterceptor(handle -> StpUtil.checkLogin()))
                 .addPathPatterns("/api/**")
                 .excludePathPatterns(
-                        "/api/system/auth/login", "/api/file/public/**");
+                        "/api/system/auth/login", "/api/system/auth/transport",
+                        "/api/system/auth/totp/enroll", "/api/file/public/**");
     }
 
     @Bean

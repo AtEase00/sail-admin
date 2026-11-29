@@ -13,6 +13,7 @@ import { request } from '@/lib/api-client'
 import { errorMessage } from '@/lib/message'
 import AdvancedTable from '@/sail/components/AdvancedTable.vue'
 import ListPagination from '@/sail/components/ListPagination.vue'
+import ListState from '@/sail/components/ListState.vue'
 import MessageDetail from '@/sail/components/MessageDetail.vue'
 import MessageTheme from '@/sail/components/MessageTheme.vue'
 import QueryBar from '@/sail/components/QueryBar.vue'
@@ -165,7 +166,7 @@ onBeforeUnmount(() => {
           </Button><span v-if="selected.length" class="text-xs text-muted-foreground">已选 {{ selected.length }} 条</span>
         </template>
 
-        <div class="divide-y">
+        <div class="divide-y" :class="{ 'h-full': !rows.length }">
           <article v-for="message in rows" :key="message.id" class="group flex items-start gap-3 px-3 py-4 hover:bg-muted/20 sm:px-4" data-message-row>
             <Checkbox class="mt-2" :model-value="selected.includes(message.id)" :aria-label="`选择消息${message.title}`" :disabled="writing" @update:model-value="select(message.id, $event === true)" /><span class="relative mt-0.5 flex size-10 shrink-0 items-center justify-center rounded-lg" :class="message.readFlag ? 'bg-muted text-muted-foreground' : 'bg-primary/10 text-primary'"><Mail class="size-5" /><span v-if="!message.readFlag && !messageUnavailable(message)" class="absolute top-0 right-0 size-2 rounded-full bg-primary ring-2 ring-background" /></span><button class="min-w-0 flex-1 text-left outline-offset-4 focus-visible:outline-2 focus-visible:outline-ring" @click="openMessage(message.id)">
               <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
@@ -178,11 +179,7 @@ onBeforeUnmount(() => {
                 <span>{{ message.senderName || '系统' }}</span><span v-if="message.category">{{ dictionaries.label('message_category', message.category) }}</span><span>{{ message.createdAt }}</span>
               </p>
             </button>
-          </article><div v-if="!rows.length" class="flex flex-col items-center gap-3 p-14 text-center text-muted-foreground">
-            <Inbox class="size-9 stroke-1" /><p class="text-sm">
-              {{ busy ? '正在读取消息…' : error ? '暂时无法读取消息，请刷新重试' : folder === 'unread' ? '所有消息都已读完' : folder === 'archived' ? '暂无归档消息' : '暂无符合条件的消息' }}
-            </p>
-          </div>
+          </article><ListState v-if="!rows.length" class="h-full" :loading="busy" :error="error" />
         </div>
         <template #pagination>
           <ListPagination v-model:size="size" :page="page" :total="total" :busy="busy" @change="page = $event; load()" />

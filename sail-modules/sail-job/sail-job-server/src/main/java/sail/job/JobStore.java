@@ -3,7 +3,6 @@ package sail.job;
 import lombok.RequiredArgsConstructor;
 
 import org.springframework.jdbc.core.*;
-import org.springframework.jdbc.support.GeneratedKeyHolder;
 import org.springframework.stereotype.Repository;
 
 import sail.common.core.*;
@@ -99,16 +98,10 @@ public class JobStore {
     }
 
     long insert(String sql, Object... args) {
-        var keys = new GeneratedKeyHolder();
-        db.update(
-                connection -> {
-                    var statement =
-                            connection.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS);
-                    for (int i = 0; i < args.length; i++) statement.setObject(i + 1, args[i]);
-                    return statement;
-                },
-                keys);
-        return Objects.requireNonNull(keys.getKey()).longValue();
+        // 调用方把雪花主键放在首个绑定参数，SQL 不依赖数据库回填自增键。
+        long id = ((Number) args[0]).longValue();
+        db.update(sql, args);
+        return id;
     }
 
     long newRun(
@@ -122,8 +115,9 @@ public class JobStore {
             String status) {
         return insert(
                 "INSERT INTO"
-                    + " sys_job_execution(job_id,job_name,job_version,handler,parameters,config_snapshot,source,actor_id,actor_name,status,attempt,parent_run_id,scheduled_at,trace_id,created_at)"
-                    + " VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                    + " sys_job_execution(id,job_id,job_name,job_version,handler,parameters,config_snapshot,source,actor_id,actor_name,status,attempt,parent_run_id,scheduled_at,trace_id,created_at)"
+                    + " VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                com.baomidou.mybatisplus.core.toolkit.IdWorker.getId(),
                 job.id(),
                 job.name(),
                 job.version(),

@@ -6,6 +6,7 @@ import { nextTick, onBeforeUnmount, onDeactivated, onMounted, ref, watch } from 
 import type { ListColumn, TableDensity } from '@/sail/list-models'
 
 import { Button } from '@/components/ui/button'
+import { useThemeStore } from '@/stores/theme'
 
 import ColumnSettings from './ColumnSettings.vue'
 
@@ -16,6 +17,8 @@ const hiddenColumns = defineModel<string[]>('hiddenColumns', { default: () => []
 const columnOrder = defineModel<string[]>('columnOrder', { default: () => [] })
 const leftPins = defineModel<string[]>('leftPins', { default: () => [] })
 const rightPins = defineModel<string[]>('rightPins', { default: () => [] })
+const theme = useThemeStore()
+const striped = defineModel<boolean>('striped', { type: null })
 const density = defineModel<TableDensity>('density', { default: 'compact' })
 const panel = ref<HTMLElement | null>(null)
 const fullscreen = ref(false)
@@ -87,39 +90,83 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <section ref="panel" :aria-label="title" class="sail-list min-w-0 space-y-3" :class="{ 'sail-list-fullscreen': fullscreen }" :data-density="density">
-    <div v-if="showQuery && $slots.query">
+  <section ref="panel" :aria-label="title" class="sail-list min-w-0" :class="{ 'sail-list-fullscreen': fullscreen }" :data-density="density" :data-striped="striped">
+    <div v-if="showQuery && $slots.query" class="shrink-0">
       <slot name="query" />
     </div>
-    <div class="rounded-lg border bg-background p-4">
-      <div class="mb-3 flex flex-wrap items-center justify-between gap-3">
+    <div class="sail-list-panel rounded-lg border bg-background p-4">
+      <div class="mb-3 flex shrink-0 flex-wrap items-center justify-between gap-3">
         <div class="flex flex-1 flex-wrap items-center justify-between gap-2">
           <div class="flex flex-wrap items-center gap-2">
             <slot name="actions" />
           </div><div class="ml-auto flex items-center gap-1">
-            <Button v-if="$slots.query" variant="outline" size="icon" class="size-8 rounded-full" aria-label="显示或隐藏查询条件" :aria-pressed="showQuery" title="查询条件" @click="showQuery = !showQuery">
+            <Button v-if="$slots.query" variant="outline" size="icon" class="size-8" aria-label="显示或隐藏查询条件" :aria-pressed="showQuery" title="查询条件" @click="showQuery = !showQuery">
               <Search class="size-3.5" />
             </Button>
-            <Button variant="outline" size="icon" class="size-8 rounded-full" aria-label="刷新列表" title="刷新列表" :disabled="loading" @click="emit('refresh')">
+            <Button variant="outline" size="icon" class="size-8" aria-label="刷新列表" title="刷新列表" :disabled="loading" @click="emit('refresh')">
               <RefreshCw class="size-3.5" :class="{ 'animate-spin': loading }" />
             </Button>
-            <Button variant="outline" size="icon" class="size-8 rounded-full" :aria-label="fullscreen ? '退出列表全屏' : '列表全屏'" :aria-pressed="fullscreen" title="系统内全屏" @click="fullscreen = !fullscreen">
+            <Button variant="outline" size="icon" class="size-8" :aria-label="fullscreen ? '退出列表全屏' : '列表全屏'" :aria-pressed="fullscreen" title="系统内全屏" @click="fullscreen = !fullscreen">
               <component :is="fullscreen ? Minimize : Maximize" class="size-3.5" />
             </Button>
-            <ColumnSettings v-if="columns.length" v-model:hidden="hiddenColumns" v-model:order="columnOrder" v-model:left="leftPins" v-model:right="rightPins" v-model:density="density" :columns="columns" />
+            <ColumnSettings v-if="columns.length" v-model:hidden="hiddenColumns" v-model:order="columnOrder" v-model:left="leftPins" v-model:right="rightPins" v-model:density="density" :striped="striped ?? theme.stripedTables" :columns="columns" @update:striped="striped = $event" />
           </div>
         </div>
       </div>
       <slot name="before" />
-      <div class="overflow-hidden rounded-md border">
+      <div class="sail-list-content rounded-md border">
         <slot />
       </div>
-      <slot name="pagination" />
+      <div v-if="$slots.pagination" class="sail-list-pagination">
+        <slot name="pagination" />
+      </div>
     </div>
   </section>
 </template>
 
 <style>
+/* 查询和分页保留自然高度，剩余空间全部交给独立滚动的列表内容。 */
+.sail-list {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  flex-direction: column;
+  gap: 12px;
+}
+.sail-list-panel {
+  display: flex;
+  flex: 1;
+  min-height: 240px;
+  flex-direction: column;
+}
+.sail-list-content {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+.sail-list-content > :is([data-slot='table-container'], .overflow-auto) {
+  height: 100%;
+  overflow: auto;
+}
+.sail-list-content table:has([data-list-state]) {
+  height: 100%;
+}
+.sail-list-content table:has([data-list-state]) thead {
+  height: 38px;
+}
+.sail-list-content > [data-list-state] {
+  height: 100%;
+}
+.sail-list-pagination {
+  flex-shrink: 0;
+  margin-top: auto;
+}
+.sail-list-content thead {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  background: var(--muted);
+}
 .sail-list-fullscreen {
   position: fixed;
   inset: 0;

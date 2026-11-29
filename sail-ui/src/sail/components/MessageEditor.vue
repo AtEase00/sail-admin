@@ -5,17 +5,19 @@ import Placeholder from '@tiptap/extension-placeholder'
 import StarterKit from '@tiptap/starter-kit'
 import { EditorContent, useEditor } from '@tiptap/vue-3'
 import { Input as AInput, Modal } from 'ant-design-vue'
-import { onBeforeUnmount, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, useId, watch } from 'vue'
 
 import { Button } from '@/components/ui/button'
-import { useMessageError } from '@/composables/use-message-error'
+import FieldError from '@/sail/components/FieldError.vue'
 import { sanitizeMessageHtml } from '@/sail/message-center'
 
-const props = withDefaults(defineProps<{ modelValue: string, disabled?: boolean, placeholder?: string }>(), { placeholder: '填写正文' })
+const props = withDefaults(defineProps<{ modelValue: string, disabled?: boolean, placeholder?: string, error?: string }>(), { placeholder: '填写正文' })
 const emit = defineEmits<{ 'update:modelValue': [value: string] }>()
 const linkOpen = ref(false)
 const link = ref('')
-const linkError = useMessageError()
+const fieldId = useId()
+const linkAttempted = ref(false)
+const linkError = computed(() => linkAttempted.value && link.value && !/^https?:\/\/\S+$/i.test(link.value) ? '请输入 http:// 或 https:// 开头的链接' : '')
 // 持久化图片只保留文件编号，渲染地址为当前会话鉴权后生成的 Blob。
 const AttachmentImage = Image.extend({ parseHTML() {
   return [{ tag: 'img[data-file-id]' }]
@@ -28,16 +30,18 @@ watch(() => props.modelValue, (value) => {
     editor.value.commands.setContent(value, { emitUpdate: false })
 })
 watch(() => props.disabled, value => editor.value?.setEditable(!value))
+// 富文本编辑区与普通输入框一样，将错误关联到真正可聚焦的控件。
+watch([editor, () => props.error], () => editor.value?.setOptions({ editorProps: { attributes: { 'role': 'textbox', 'aria-label': '消息正文', 'aria-multiline': 'true', 'aria-invalid': props.error ? 'true' : 'false', 'aria-describedby': props.error ? `${fieldId}-error` : '' } } }), { immediate: true })
 /** 编辑超链接使用可校验对话框，禁止脚本和其他主动协议。 */
 function editLink() {
   link.value = String(editor.value?.getAttributes('link').href ?? '')
-  linkError.value = ''
+  linkAttempted.value = false
   linkOpen.value = true
 }
 /** 验证链接协议后更新选区，空链接表示移除现有链接。 */
 function applyLink() {
-  if (link.value && !/^https?:\/\/\S+$/i.test(link.value)) {
-    linkError.value = '请输入 http:// 或 https:// 开头的链接'
+  linkAttempted.value = true
+  if (linkError.value) {
     return
   }
   if (link.value) {
@@ -112,9 +116,10 @@ onBeforeUnmount(() => editor.value?.destroy())
     </div>
     <EditorContent :editor="editor" class="message-body" />
     <Modal v-model:open="linkOpen" :mask-closable="false" title="设置链接" :z-index="80" ok-text="保存链接" cancel-text="取消" @ok="applyLink">
-      <label class="block space-y-2 py-3"><span>链接地址</span><AInput v-model:value="link" placeholder="https://" @press-enter="applyLink" /></label>
+      <label class="block space-y-2 py-3"><span>链接地址</span><AInput v-model:value="link" placeholder="https://" :aria-invalid="!!linkError" :aria-describedby="linkError ? `${fieldId}-link-error` : undefined" @press-enter="applyLink" /><FieldError :id="`${fieldId}-link-error`" :message="linkError" /></label>
     </Modal>
   </div>
+  <FieldError :id="`${fieldId}-error`" :message="error" />
 </template>
 
 <style>

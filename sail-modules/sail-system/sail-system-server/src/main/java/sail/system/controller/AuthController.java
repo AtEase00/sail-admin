@@ -26,8 +26,9 @@ public class AuthController {
 
     @PostMapping("/login")
     @OperationLog(value = "登录", type = sail.common.core.OperationType.LOGIN)
-    public ApiResult<?> login(@Valid @RequestBody SystemRequests.Login v) {
-        /* 登录服务负责密码与锁定。 */
+    public ApiResult<?> login(@Valid @RequestBody SystemRequests.Login v, jakarta.servlet.http.HttpServletResponse response) {
+        // 首次绑定响应包含验证器密钥，只允许当前登录页面读取。
+        response.setHeader("Cache-Control", "no-store");
         return ApiResult.ok(auth.login(v));
     }
 

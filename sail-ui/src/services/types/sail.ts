@@ -39,14 +39,23 @@ export interface Identity {
   permissions: string[]
 }
 export interface LoginRequest {
+  totpCode?: string
   username: string
   password: string
 }
 export interface LoginResult {
+  requiresTotpEnrollment: false
   tokenName: string
   tokenValue: string
   timeout: number
 }
+export interface LoginEnrollmentResult {
+  requiresTotpEnrollment: true
+  enrollmentToken: string
+  secret: string
+  otpauthUri: string
+}
+export type LoginOutcome = LoginResult | LoginEnrollmentResult
 export type Row = Record<string, unknown> & { id: number }
 export interface MessageRecord extends Row {
   title: string

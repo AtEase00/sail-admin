@@ -14,6 +14,7 @@ import { apiFetch, request } from '@/lib/api-client'
 import { errorMessage, message as feedback } from '@/lib/message'
 import AdvancedTable from '@/sail/components/AdvancedTable.vue'
 import ListPagination from '@/sail/components/ListPagination.vue'
+import ListState from '@/sail/components/ListState.vue'
 import MessageComposer from '@/sail/components/MessageComposer.vue'
 import MessageContentView from '@/sail/components/MessageContentView.vue'
 import MessageTheme from '@/sail/components/MessageTheme.vue'
@@ -59,6 +60,7 @@ const detailOpen = ref(false)
 const task = ref<MessageTask>()
 const detailBusy = ref(false)
 const detailError = useMessageError()
+const receiptError = useMessageError()
 const receipts = ref<MessageReceipt[]>([])
 const receiptKeyword = ref('')
 const receiptStatus = ref('')
@@ -135,6 +137,7 @@ async function loadReceipts() {
   if (!task.value)
     return
   const current = ++receiptRevision
+  receiptError.value = ''
   receiptBusy.value = true
   try {
     const result = await request<PageResult<MessageReceipt>>(`/messages/tasks/${task.value.id}/receipts`, 'GET', undefined, { ...receiptApplied.value, page: receiptPage.value, size: receiptSize.value })
@@ -145,7 +148,7 @@ async function loadReceipts() {
   }
   catch (failure) {
     if (current === receiptRevision)
-      detailError.value = errorMessage(failure, '接收回执加载失败')
+      receiptError.value = errorMessage(failure, '接收回执加载失败')
   }
   finally {
     if (current === receiptRevision)
@@ -267,7 +270,7 @@ onBeforeUnmount(() => {
               </td>
             </tr><tr v-if="!rows.length">
               <td :colspan="visibleColumns.length + 1" class="p-12 text-center text-muted-foreground">
-                {{ busy ? '正在读取发布记录…' : error ? '记录暂不可用，请重试' : '暂无发布记录' }}
+                <ListState :loading="busy" :error="error" />
               </td>
             </tr>
           </tbody>
@@ -354,7 +357,7 @@ onBeforeUnmount(() => {
                   </td>
                 </tr><tr v-if="!receipts.length">
                   <td colspan="6" class="p-8 text-center text-muted-foreground">
-                    {{ receiptBusy ? '正在读取…' : '暂无接收回执' }}
+                    <ListState :loading="receiptBusy" :error="receiptError" />
                   </td>
                 </tr>
               </tbody>

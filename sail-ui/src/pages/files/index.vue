@@ -24,6 +24,7 @@ import FileAttachment from '@/sail/components/FileAttachment.vue'
 import FilePreview from '@/sail/components/FilePreview.vue'
 import FileUpload from '@/sail/components/FileUpload.vue'
 import ListPagination from '@/sail/components/ListPagination.vue'
+import ListState from '@/sail/components/ListState.vue'
 import QueryBar from '@/sail/components/QueryBar.vue'
 import SailForm from '@/sail/components/SailForm.vue'
 import { useListView } from '@/sail/use-list-view'
@@ -231,7 +232,7 @@ onMounted(load)
           </TableRow>
           <TableRow v-if="!rows.length && !busy">
             <TableCell :colspan="visibleColumns.length" class="h-24 text-center text-muted-foreground">
-              {{ error ? '文件加载失败，请重试。' : '暂无文件，可上传第一个附件。' }}
+              <ListState :error="error" />
             </TableCell>
           </TableRow>
         </TableBody>

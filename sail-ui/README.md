@@ -6,7 +6,6 @@ Vue 3 管理前端。环境、运行、部署和开发要求统一见 [项目 RE
 corepack pnpm install --frozen-lockfile
 corepack pnpm dev --host localhost
 corepack pnpm lint:fix
-corepack pnpm test:run
 corepack pnpm build
 ```
 

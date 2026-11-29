@@ -10,7 +10,7 @@ import { useThemeStore } from '@/stores/theme'
 export function useSystemTheme() {
   const themeStore = useThemeStore()
   const { setTheme, setRadius } = themeStore
-  const { theme, radius, brandColor } = storeToRefs(themeStore)
+  const { theme, radius, brandColor, stripedTables } = storeToRefs(themeStore)
   const dark = useDark()
 
   if (typeof document !== 'undefined') {
@@ -18,6 +18,8 @@ export function useSystemTheme() {
       document.documentElement.classList.remove(...THEMES.map(t => `theme-${t}`))
       document.documentElement.classList.add(`theme-${theme}`)
     }, { immediate: true })
+
+    watch(stripedTables, value => document.documentElement.toggleAttribute('data-striped-tables', value), { immediate: true })
 
     watch(radius, (radius) => {
       document.documentElement.style.setProperty('--radius', `${radius}rem`)

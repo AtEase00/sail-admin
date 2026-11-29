@@ -19,6 +19,9 @@ public class JobMaintenance {
     @Value("${sail.job.enabled:true}")
     private boolean enabled;
 
+    @Value("${sail.demo.enabled:false}")
+    private boolean demo;
+
     @Value("${sail.job.maintenance-delay-ms:5000}")
     private long delay;
 
@@ -31,7 +34,7 @@ public class JobMaintenance {
 
     @EventListener(ApplicationReadyEvent.class)
     public void start() {
-        if (enabled)
+        if (enabled && !demo)
             worker.scheduleWithFixedDelay(
                     () -> {
                         try {

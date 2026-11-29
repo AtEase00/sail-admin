@@ -25,6 +25,9 @@ public class JobRunner {
     @Value("${sail.job.enabled:true}")
     private boolean enabled;
 
+    @Value("${sail.demo.enabled:false}")
+    private boolean demo;
+
     private final ScheduledExecutorService heartbeats =
             Executors.newScheduledThreadPool(
                     2, Thread.ofPlatform().daemon().name("job-heartbeat-", 0).factory());
@@ -39,7 +42,7 @@ public class JobRunner {
     record Work(JobModels.Definition job, JobModels.Execution run) {}
 
     public void execute(JobExecutionContext context) throws Exception {
-        if (!enabled) return;
+        if (!enabled || demo) return;
         var data = context.getMergedJobDataMap();
         long id = Long.parseLong(data.getString("jobId"));
         long version = Long.parseLong(data.getString("version"));

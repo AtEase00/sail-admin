@@ -75,6 +75,9 @@
 }
 
 @theme inline {
+  --radius-xs: calc(var(--radius) * 0.25);
+  --radius-xl: calc(var(--radius) * 1.5);
+  --radius-2xl: calc(var(--radius) * 2);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -99,10 +102,10 @@
   --color-chart-3: var(--chart-3);
   --color-chart-4: var(--chart-4);
   --color-chart-5: var(--chart-5);
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
+  --radius-sm: max(0px, calc(var(--radius) - 4px));
+  --radius-md: max(0px, calc(var(--radius) - 2px));
   --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
+  --radius-xl: calc(var(--radius) * 1.5);
   --color-sidebar: var(--sidebar);
   --color-sidebar-foreground: var(--sidebar-foreground);
   --color-sidebar-primary: var(--sidebar-primary);
@@ -302,7 +305,7 @@ input[type='file']:not(:disabled)::file-selector-button {
 ) {
   min-height: 32px;
   border: 1px solid var(--control-border);
-  border-radius: 4px;
+  border-radius: var(--radius);
   background-color: var(--background);
   color: var(--foreground);
   box-shadow: none;
@@ -433,13 +436,13 @@ input:is([type='checkbox'], [type='radio']) {
 .sail-form input[type='file'] {
   padding: 8px;
   border: 1px dashed var(--control-border);
-  border-radius: 4px;
+  border-radius: var(--radius);
   width: 100%;
 }
 .sail-form input[type='file']::file-selector-button {
   margin-right: 12px;
   border: 1px solid var(--control-border);
-  border-radius: 4px;
+  border-radius: var(--radius);
   padding: 4px 10px;
   background: var(--background);
 }
@@ -662,4 +665,30 @@ input:is([type='checkbox'], [type='radio']) {
     transition: none;
     transform: none !important;
   }
+}
+
+/* 普通圆角和表格条纹共用主题值，固定列使用同色实底防止穿透。 */
+.rounded {
+  border-radius: var(--radius);
+}
+/* 单表可显式覆盖系统偏好；选中行保持原有选中语义。 */
+:is(
+    [data-striped-tables] table:not([data-striped='false']):not([data-striped='false'] table),
+    [data-striped='true'] table:not([data-striped='false']),
+    table[data-striped='true']
+  )
+  > tbody
+  > tr:nth-child(even):not([data-state='selected']):not(:has([data-list-state]))
+  > td {
+  background-color: color-mix(in srgb, var(--muted) 55%, var(--background));
+}
+:is(
+    [data-striped-tables] table:not([data-striped='false']):not([data-striped='false'] table),
+    [data-striped='true'] table:not([data-striped='false']),
+    table[data-striped='true']
+  )
+  > tbody
+  > tr:hover
+  > td {
+  background-color: var(--accent);
 }
