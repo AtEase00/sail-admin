@@ -67,7 +67,6 @@ class FrameworkIntegrationTest {
         r.add("spring.data.redis.port", REDIS::getBindPort);
         r.add("spring.data.redis.password", () -> "");
         r.add("sail.storage.local-root", STORAGE::toString);
-        r.add("sail.pay.compensation-enabled", () -> false);
         r.add("sail.message.delivery-enabled", () -> false);
     }
 
@@ -177,7 +176,6 @@ class FrameworkIntegrationTest {
         assertEquals(1, users.get("total").asInt());
         assertEquals(userId, users.get("records").get(0).get("id").asLong());
         assertEquals(403, call("GET", "/api/system/users/1", null, user).statusCode());
-        assertEquals(403, call("GET", "/api/pay/channels", null, user).statusCode());
         // 普通用户无需用户管理权限即可维护本人，但不能借个人入口越权修改管理员或组织。
         data(call("PUT", "/api/system/auth/profile",
                 json.writeValueAsString(Map.of("nickname", "工作人员", "id", 1, "deptId", 99999,
@@ -317,38 +315,6 @@ class FrameworkIntegrationTest {
 
     @Test
     @Order(7)
-    void paymentNeedsActualMerchantConfiguration() throws Exception {
-        long app =
-                data(call(
-                                "POST",
-                                "/api/pay/applications",
-                                "{\"code\":\"integration\",\"name\":\"测试业务\",\"enabled\":true}",
-                                admin))
-                        .asLong();
-        assertEquals(
-                400,
-                call(
-                                "POST",
-                                "/api/pay/channels",
-                                "{\"applicationId\":"
-                                        + app
-                                        + ",\"type\":\"WECHAT_NATIVE\",\"name\":\"微信\",\"appId\":\"wx-test\",\"notifyBaseUrl\":\"https://example.com\",\"enabled\":true}",
-                                admin)
-                        .statusCode());
-        assertEquals(
-                400,
-                call(
-                                "POST",
-                                "/api/pay/orders",
-                                "{\"applicationId\":"
-                                        + app
-                                        + ",\"channelId\":1,\"businessNo\":\"B1\",\"subject\":\"订单\",\"amount\":-1,\"expiresMinutes\":10}",
-                                admin)
-                        .statusCode());
-    }
-
-    @Test
-    @Order(8)
     void roleChangesTakeEffectAndDisableRevokesSession() throws Exception {
         data(call("PUT", "/api/system/roles/" + roleId + "/menus", "{\"ids\":[]}", admin));
         assertEquals(403, call("GET", "/api/system/users", null, user).statusCode());
@@ -361,10 +327,6 @@ class FrameworkIntegrationTest {
         assertEquals(401, call("GET", "/api/system/auth/me", null, user).statusCode());
     }
 
-    @Autowired sail.pay.service.PayStateService states;
-    @Autowired sail.pay.service.PayConfigurationService payConfig;
-    @Autowired sail.pay.service.AlipayGateway alipay;
-    @Autowired sail.pay.service.WechatGateway wechat;
     @Autowired sail.message.service.MessageSocket sockets;
 
     @Test
@@ -403,221 +365,6 @@ class FrameworkIntegrationTest {
 
     @Test
     @Order(10)
-    void paymentFactsAreValidatedAndIdempotent() throws Exception {
-        // 插入隔离交易事实，测试状态服务而不调用真实商户网络。
-        long app =
-                data(call(
-                                "POST",
-                                "/api/pay/applications",
-                                "{\"code\":\"facts\",\"name\":\"状态验证\",\"enabled\":true}",
-                                admin))
-                        .asLong();
-        db.update(
-                "INSERT INTO pay_channel(application_id,type,name,app_id,merchant_id,enabled)"
-                        + " VALUES (?,?,?,?,?,TRUE)",
-                app,
-                "WECHAT_NATIVE",
-                "验证渠道",
-                "wx-facts",
-                "merchant-facts");
-        long channel =
-                db.queryForObject("SELECT id FROM pay_channel WHERE app_id='wx-facts'", Long.class);
-        db.update(
-                "INSERT INTO"
-                    + " pay_order(application_id,channel_id,owner_id,business_no,order_no,subject,amount,currency,status,expires_at)"
-                    + " VALUES (?,?,?,?,?,?,?,?,?,CURRENT_TIMESTAMP)",
-                app,
-                channel,
-                1,
-                "BUSINESS-FACT",
-                "PAY-FACT",
-                "验证订单",
-                1234,
-                "CNY",
-                "PENDING");
-        // 从数据库加载实体后调用真实原子状态推进逻辑。
-        long id =
-                db.queryForObject("SELECT id FROM pay_order WHERE order_no='PAY-FACT'", Long.class);
-        var order = new sail.pay.entity.PayOrder();
-        order.setId(id);
-        order.setApplicationId(app);
-        order.setChannelId(channel);
-        order.setBusinessNo("BUSINESS-FACT");
-        order.setOrderNo("PAY-FACT");
-        order.setAmount(1234L);
-        order.setCurrency("CNY");
-        var c = payConfig.get(channel);
-        assertThrows(
-                sail.common.core.BusinessException.class,
-                () ->
-                        states.trade(
-                                order,
-                                c,
-                                new sail.pay.service.ChannelGateway.Trade(
-                                        "PAY-FACT",
-                                        "WX1",
-                                        "wx-facts",
-                                        "merchant-facts",
-                                        1235,
-                                        "CNY",
-                                        "SUCCESS")));
-        assertEquals(
-                "PENDING",
-                db.queryForObject("SELECT status FROM pay_order WHERE id=?", String.class, id));
-        var fact =
-                new sail.pay.service.ChannelGateway.Trade(
-                        "PAY-FACT", "WX1", "wx-facts", "merchant-facts", 1234, "CNY", "SUCCESS");
-        states.trade(order, c, fact);
-        states.trade(order, c, fact);
-        assertEquals(
-                "PAID",
-                db.queryForObject("SELECT status FROM pay_order WHERE id=?", String.class, id));
-        assertEquals(
-                1,
-                db.queryForObject(
-                        "SELECT COUNT(*) FROM pay_notification WHERE order_id=?",
-                        Integer.class,
-                        id));
-        states.trade(
-                order,
-                c,
-                new sail.pay.service.ChannelGateway.Trade(
-                        "PAY-FACT", "WX1", "wx-facts", "merchant-facts", 1234, "CNY", "CLOSED"));
-        assertEquals(
-                "PAID",
-                db.queryForObject("SELECT status FROM pay_order WHERE id=?", String.class, id));
-    }
-
-    @Test
-    @Order(11)
-    void alipaySignatureCannotBeTamperedWith() throws Exception {
-        // 使用测试生成 RSA 密钥，实际执行支付宝官方 SDK 的签名与验签。
-        var generator = java.security.KeyPairGenerator.getInstance("RSA");
-        generator.initialize(2048);
-        var pair = generator.generateKeyPair();
-        String privateKey = Base64.getEncoder().encodeToString(pair.getPrivate().getEncoded()),
-                publicKey = Base64.getEncoder().encodeToString(pair.getPublic().getEncoded());
-        var c = new sail.pay.entity.PayChannel();
-        c.setAppId("test-app");
-        c.setMerchantId("test-seller");
-        c.setPublicKeyCipher(secrets.encrypt(publicKey));
-        Map<String, String> params =
-                new HashMap<>(
-                        Map.of(
-                                "app_id",
-                                "test-app",
-                                "seller_id",
-                                "test-seller",
-                                "out_trade_no",
-                                "TEST1",
-                                "total_amount",
-                                "12.34",
-                                "trade_status",
-                                "TRADE_SUCCESS",
-                                "sign_type",
-                                "RSA2"));
-        params.put(
-                "sign",
-                com.alipay.api.internal.util.AlipaySignature.rsaSign(
-                        com.alipay.api.internal.util.AlipaySignature.getSignCheckContentV1(params),
-                        privateKey,
-                        "UTF-8",
-                        "RSA2"));
-        assertEquals("TEST1", alipay.verify(c, params));
-        params.put("total_amount", "99.99");
-        assertThrows(sail.common.core.BusinessException.class, () -> alipay.verify(c, params));
-    }
-
-    @Test
-    @Order(12)
-    void wechatNotificationIsSignedAndEncrypted() throws Exception {
-        // 平台公钥与商户私钥使用独立测试密钥，按 v3 真实消息格式加密并签名。
-        var generator = java.security.KeyPairGenerator.getInstance("RSA");
-        generator.initialize(2048);
-        var platform = generator.generateKeyPair();
-        var merchant = generator.generateKeyPair();
-        String platformPublic =
-                "-----BEGIN PUBLIC KEY-----\n"
-                        + Base64.getEncoder().encodeToString(platform.getPublic().getEncoded())
-                        + "\n-----END PUBLIC KEY-----";
-        String merchantPrivate =
-                "-----BEGIN PRIVATE KEY-----\n"
-                        + Base64.getEncoder().encodeToString(merchant.getPrivate().getEncoded())
-                        + "\n-----END PRIVATE KEY-----";
-        var c = new sail.pay.entity.PayChannel();
-        c.setAppId("wx-test");
-        c.setMerchantId("merchant-test");
-        c.setMerchantSerial("SERIAL_TEST");
-        c.setPublicKeyId("PUB_KEY_ID_TEST");
-        c.setPrivateKeyCipher(secrets.encrypt(merchantPrivate));
-        c.setPublicKeyCipher(secrets.encrypt(platformPublic));
-        String apiKey = "12345678901234567890123456789012";
-        c.setApiV3KeyCipher(secrets.encrypt(apiKey));
-        String resourceNonce = "123456789012", associated = "transaction";
-        String transaction =
-                json.writeValueAsString(
-                        Map.of(
-                                "appid",
-                                "wx-test",
-                                "mchid",
-                                "merchant-test",
-                                "out_trade_no",
-                                "TEST-WX",
-                                "transaction_id",
-                                "WXTX",
-                                "trade_state",
-                                "SUCCESS",
-                                "amount",
-                                Map.of("total", 1234, "currency", "CNY")));
-        var aes = javax.crypto.Cipher.getInstance("AES/GCM/NoPadding");
-        aes.init(
-                javax.crypto.Cipher.ENCRYPT_MODE,
-                new javax.crypto.spec.SecretKeySpec(apiKey.getBytes(StandardCharsets.UTF_8), "AES"),
-                new javax.crypto.spec.GCMParameterSpec(
-                        128, resourceNonce.getBytes(StandardCharsets.UTF_8)));
-        aes.updateAAD(associated.getBytes(StandardCharsets.UTF_8));
-        String body =
-                json.writeValueAsString(
-                        Map.of(
-                                "id",
-                                "notify-test",
-                                "event_type",
-                                "TRANSACTION.SUCCESS",
-                                "resource_type",
-                                "encrypt-resource",
-                                "resource",
-                                Map.of(
-                                        "algorithm",
-                                        "AEAD_AES_256_GCM",
-                                        "nonce",
-                                        resourceNonce,
-                                        "associated_data",
-                                        associated,
-                                        "ciphertext",
-                                        Base64.getEncoder()
-                                                .encodeToString(
-                                                        aes.doFinal(
-                                                                transaction.getBytes(
-                                                                        StandardCharsets
-                                                                                .UTF_8))))));
-        String timestamp = Long.toString(java.time.Instant.now().getEpochSecond()),
-                nonce = "test-nonce";
-        var signature = java.security.Signature.getInstance("SHA256withRSA");
-        signature.initSign(platform.getPrivate());
-        signature.update(
-                (timestamp + "\n" + nonce + "\n" + body + "\n").getBytes(StandardCharsets.UTF_8));
-        var request = new org.springframework.mock.web.MockHttpServletRequest();
-        request.addHeader("Wechatpay-Timestamp", timestamp);
-        request.addHeader("Wechatpay-Serial", "PUB_KEY_ID_TEST");
-        request.addHeader("Wechatpay-Nonce", nonce);
-        request.addHeader(
-                "Wechatpay-Signature", Base64.getEncoder().encodeToString(signature.sign()));
-        assertEquals("TEST-WX", wechat.verify(c, request, body));
-        assertThrows(RuntimeException.class, () -> wechat.verify(c, request, body + " "));
-    }
-
-    @Test
-    @Order(13)
     void directoryQueriesFilterSqlAndRetainAncestorPaths() throws Exception {
         // 使用隔离测试库的真实 HTTP 接口，验证服务端响应已经排除不匹配记录。
         String session = login("admin", "SailTestOnly!2026");
@@ -1023,12 +770,10 @@ class FrameworkIntegrationTest {
     @Order(19)
     void operationTypesFollowBusinessActionsInsteadOfOnlyHttpMethods() throws Exception {
         String session = login("admin", "SailTestOnly!2026");
-        // 仅操作隔离数据库中不存在的编号，不调用真实支付渠道或撤销现有会话。
+        // 仅操作隔离数据库中不存在的编号，不会撤销现有会话。
         var paths =
                 new String[][] {
-                    {"DELETE", "/api/system/audit/sessions/999999", "FORCE_LOGOUT"},
-                    {"POST", "/api/pay/orders/999999/close", "UPDATE"},
-                    {"POST", "/api/pay/orders/999999/sync", "QUERY"}
+                    {"DELETE", "/api/system/audit/sessions/999999", "FORCE_LOGOUT"}
                 };
         for (var action : paths) {
             var response = call(action[0], action[1], null, session);

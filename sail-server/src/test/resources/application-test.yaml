@@ -32,5 +32,3 @@ sail:
     legacy-compatible: false
   websocket:
     allowed-origins: http://localhost
-  pay:
-    compensation-enabled: false

@@ -33,11 +33,6 @@ export const navigation = [
     permissions: ['message:query', 'message:send'],
     group: '消息管理',
   },
-  { title: '支付订单', path: '/pay/orders', permission: 'pay:query', group: '支付管理' },
-  { title: '支付应用', path: '/pay/applications', permission: 'pay:query', group: '支付管理' },
-  { title: '支付渠道', path: '/pay/channels', admin: true, group: '支付管理' },
-  { title: '退款记录', path: '/pay/refunds', permission: 'pay:manage', group: '支付管理' },
-  { title: '业务通知', path: '/pay/notifications', permission: 'pay:manage', group: '支付管理' },
 ] as const
 
 /** 合并页面按任一入口权限开放，具体操作仍各自校验。 */

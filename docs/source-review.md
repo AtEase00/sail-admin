@@ -4,7 +4,6 @@
 
 参考仓库：<https://github.com/yuqing2026/ruoyi-office>。本地快照位于 `D:/exploitation/project/ruoyi-office`，来源分支 `master-jdk17`，基准提交 `ad56d726368d8c321644d47898a76d3e86f1b548`。下载的是该版本源码压缩快照，没有克隆完整 Git 历史。
 
-本次静态读取全部 79 份 Maven POM 的模块与直接依赖，并核对认证、数据权限、文件、支付通知、自动配置及单体装配的核心实现。完整声明清单见 [上游 Maven 清单](upstream-maven.md)。该结论针对基础框架改造；OA、ERP、商城、AI 等全量业务实现及前端没有逐行审计，不将其作为已经审查并迁移的功能。上游源码没有被修改。
 
 ## 原始结构与职责
 
@@ -17,7 +16,6 @@ ruoyi-office/
 ├── yudao-gateway/                # 微服务网关
 ├── yudao-module-system/          # 用户、组织、权限、消息等通用系统能力
 ├── yudao-module-infra/           # 文件、配置等基础业务
-├── yudao-module-pay/             # 支付、退款、通知等
 ├── yudao-module-{oa,hrm,bpm,...}/ # 独立扩展业务，各自 API/Server
 ├── yudao-ui/                     # 前端入口
 ├── sql/                          # 多种数据库脚本及补丁资料
@@ -42,7 +40,6 @@ flowchart TD
   gateway[yudao-gateway] --> cloud[Cloud 网关运行体系]
 ```
 
-全部 POM 顶层直接项目依赖图未发现环；这不是 effective-POM 或 Spring Bean 循环的证明。例如支付通知实现中存在 `@Lazy` 依赖，需要与 Maven 依赖环分开判断。
 
 ## 核心实现与改造决策
 
@@ -54,7 +51,6 @@ flowchart TD
 | `...starter-biz-data-permission/.../DeptDataPermissionRule.java` | 通用数据权限规则与数据库拦截器 | 首期用户查询显式注入五种范围，避免把通用 SQL 改写框架整体搬入 |
 | `...starter-web/.../GlobalExceptionHandler.java` | 全局异常、业务错误与统一响应 | 重新实现最小错误响应和追踪号，不把原始 SQL、参数、密钥返回客户端 |
 | `...module-infra/.../file/FileServiceImpl.java` | 配置编号关联文件；客户端抽象；部分上传使用 byte[] | 保留“文件关联原配置”原则；新实现流式上传下载、本地原子写入和服务端文件归属校验 |
-| `...module-pay/.../notify/PayNotifyServiceImpl.java` | 通知任务先持久化、事务后执行、重试与锁，含租户和异步线程配置 | 保留持久化和幂等思想；使用本地业务接口、数据库租约与批次补偿，不引入租户/远程通知复杂度 |
 | framework 下 `AutoConfiguration.imports` | starter 按 Spring 自动配置机制加载 | 每个基础设施模块保留独立自动配置，明确装配范围 |
 | Redis/WebSocket starter | 多种 Redis 业务能力及独立 WebSocket 支持 | Redis 用于登录、短期票据和跨实例变更信号，数据库保存消息事实 |
 
@@ -73,5 +69,3 @@ Sail BOM 指定 JDK 21、Boot 4.0.9、MyBatis-Plus Boot 4 Starter 3.5.18、Sa-To
 上游根 LICENSE 是 MIT，版权为 `Copyright (c) 2021 yudao-cloud`；原文保留于 `licenses/ruoyi-office-MIT.txt`。MIT 允许按许可条件修改、分发、商业使用，需要保留版权与许可文本。上游的名称、图片、文档素材及各依赖不能自动推断为同一授权；最终发布依赖还需要按各自 LICENSE/NOTICE 核对。当前没有对全部传递依赖完成法律合规审计。
 
 ## 推荐实施结果
-
-采用独立 Maven 模块化单体；基础设施下沉到 framework，系统/消息/文件/支付各自保持 API 与 Server；单体只负责装配；支付和云存储在实际调用时使用明确配置。按当前确认范围交付源码和本地配置，真实运行验收留待具备环境并获得执行指示后开展。

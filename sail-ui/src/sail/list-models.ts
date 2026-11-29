@@ -3,7 +3,7 @@ export interface ListColumn {
   key: string
   label: string
   dictionary?: string
-  kind?: 'state' | 'money' | 'boolean' | 'date'
+  kind?: 'state' | 'boolean' | 'date'
 }
 /** 完整数据集上的附加查询字段。 */
 export interface QueryField {

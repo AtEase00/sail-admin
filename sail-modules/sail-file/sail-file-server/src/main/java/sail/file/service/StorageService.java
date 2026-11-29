@@ -143,7 +143,7 @@ public class StorageService {
     }
 
     public ObjectStore client(StorageSpec s) {
-        /* 按明确类型路由，不对失败渠道自动降级。 */
+        /* 按明确类型路由，不对失败存储类型自动降级。 */
         return s.type() == StorageType.LOCAL ? local : cloud;
     }
 

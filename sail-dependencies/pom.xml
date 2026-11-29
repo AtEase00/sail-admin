@@ -52,16 +52,6 @@
                 <version>3.18.5</version>
             </dependency>
             <dependency>
-                <groupId>com.github.wechatpay-apiv3</groupId>
-                <artifactId>wechatpay-java</artifactId>
-                <version>0.2.17</version>
-            </dependency>
-            <dependency>
-                <groupId>com.alipay.sdk</groupId>
-                <artifactId>alipay-sdk-java</artifactId>
-                <version>4.40.1061.ALL</version>
-            </dependency>
-            <dependency>
                 <groupId>sail</groupId>
                 <artifactId>sail-common-core</artifactId>
                 <version>1.0.0</version>
@@ -123,11 +113,6 @@
             </dependency>
             <dependency>
                 <groupId>sail</groupId>
-                <artifactId>sail-pay</artifactId>
-                <version>1.0.0</version>
-            </dependency>
-            <dependency>
-                <groupId>sail</groupId>
                 <artifactId>sail-system-api</artifactId>
                 <version>1.0.0</version>
             </dependency>
@@ -154,16 +139,6 @@
             <dependency>
                 <groupId>sail</groupId>
                 <artifactId>sail-message-server</artifactId>
-                <version>1.0.0</version>
-            </dependency>
-            <dependency>
-                <groupId>sail</groupId>
-                <artifactId>sail-pay-api</artifactId>
-                <version>1.0.0</version>
-            </dependency>
-            <dependency>
-                <groupId>sail</groupId>
-                <artifactId>sail-pay-server</artifactId>
                 <version>1.0.0</version>
             </dependency>
             <dependency>

@@ -152,41 +152,6 @@ declare module 'vue-router/auto-routes' {
       Record<never, never>,
       | never
     >,
-    '/pay/applications': RouteRecordInfo<
-      '/pay/applications',
-      '/pay/applications',
-      Record<never, never>,
-      Record<never, never>,
-      | never
-    >,
-    '/pay/channels': RouteRecordInfo<
-      '/pay/channels',
-      '/pay/channels',
-      Record<never, never>,
-      Record<never, never>,
-      | never
-    >,
-    '/pay/notifications': RouteRecordInfo<
-      '/pay/notifications',
-      '/pay/notifications',
-      Record<never, never>,
-      Record<never, never>,
-      | never
-    >,
-    '/pay/orders': RouteRecordInfo<
-      '/pay/orders',
-      '/pay/orders',
-      Record<never, never>,
-      Record<never, never>,
-      | never
-    >,
-    '/pay/refunds': RouteRecordInfo<
-      '/pay/refunds',
-      '/pay/refunds',
-      Record<never, never>,
-      Record<never, never>,
-      | never
-    >,
     '/system/audit': RouteRecordInfo<
       '/system/audit',
       '/system/audit',
@@ -405,46 +370,6 @@ declare module 'vue-router/auto-routes' {
     'src/pages/messages/templates.vue': {
       routes:
         | '/messages/templates'
-      views:
-        | never
-      pathParamNames:
-        | never
-    }
-    'src/pages/pay/applications.vue': {
-      routes:
-        | '/pay/applications'
-      views:
-        | never
-      pathParamNames:
-        | never
-    }
-    'src/pages/pay/channels.vue': {
-      routes:
-        | '/pay/channels'
-      views:
-        | never
-      pathParamNames:
-        | never
-    }
-    'src/pages/pay/notifications.vue': {
-      routes:
-        | '/pay/notifications'
-      views:
-        | never
-      pathParamNames:
-        | never
-    }
-    'src/pages/pay/orders.vue': {
-      routes:
-        | '/pay/orders'
-      views:
-        | never
-      pathParamNames:
-        | never
-    }
-    'src/pages/pay/refunds.vue': {
-      routes:
-        | '/pay/refunds'
       views:
         | never
       pathParamNames:

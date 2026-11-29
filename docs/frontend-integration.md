@@ -4,7 +4,6 @@
 
 ## 环境与代理
 
-沿用上游依赖：Vue 3.5、Vue Router 5、Vite 8、TypeScript 6、Tailwind 4、Pinia 4。环境要求 Node.js >=22.15，包管理器固定 pnpm 11.28.6。新增 `qrcode@1.5.4` 本地生成渠道返回内容的二维码，不把交易内容发送给第三方图片服务；对应类型包为 `@types/qrcode@1.5.6`。
 
 复制 `sail-ui/.env.example` 为 `sail-ui/.env.local`。`VITE_SERVER_API_URL` 默认空表示同源，`VITE_SERVER_API_PREFIX=/api`；开发代理目标 `SAIL_BACKEND_URL=http://127.0.0.1:8080`，同时转发 `/api` 和 `/ws`。`SAIL_BACKEND_URL` 仅在 Vite 配置读取，不暴露为浏览器秘密。WebSocket 连接从服务端取得 30 秒一次性票据，不在 URL 传递登录令牌。
 
@@ -16,7 +15,6 @@ corepack pnpm install --frozen-lockfile --ignore-scripts
 corepack pnpm dev --host localhost
 ```
 
-后端开发 YAML 的 `sail.websocket.allowed-origins` 包含 localhost 和 127.0.0.1 的 5173 地址。若使用 `127.0.0.1`、其他端口或实际域名，需显式配置匹配的来源白名单。生产环境使用 HTTPS 同源反向代理，转发 `/api` 和支持 Upgrade 的 `/ws`，静态路由需要回退到 `index.html`。不要把商户私钥、云存储密钥或 `SAIL_MASTER_KEY` 写进 VITE 环境变量。
 
 ## 页面与真实接口
 
@@ -31,19 +29,13 @@ corepack pnpm dev --host localhost
 | 存储配置 | `/file/storages` 按本地 / MinIO / 阿里云 OSS 分类展示多套实例，编辑秘密留空保留原值，切换单个默认实例 |
 | 我的消息 | `/messages/mine`、`read`、`read-all`、`unread-count`；WebSocket 变化提醒与断线补读 |
 | 模板、发送、记录 | `/messages/templates`、`templates/available`、`send`、`history`；明确填写实际接收人编号与全部变量 |
-| 支付应用与渠道 | `/pay/applications`、`channels`；管理员录入真实商户资料，响应不返回秘密 |
-| 扫码订单 | `/pay/orders`、详情、`sync/resubmit/close/refund`；人民币元精确转为整数分、原业务单号重试、本地二维码及状态轮询 |
-| 退款、业务通知 | `/pay/refunds`、`notifications` 分页展示真实处理状态；未接入业务处理器的通知等待状态照常展示 |
 
-发送者仅需 `message:send` 即可读取 `/messages/templates/available`。创建订单使用 `pay:create` 读取 `/pay/channels/available`，返回启用应用下启用渠道的 id、applicationId、name、type；应用列表及订单页面仍需 `pay:query`。这些目录接口没有扩大商户秘密读取权限。
 
-登录令牌保存于 sessionStorage，请求头使用 `Authorization: Bearer ...`。菜单、路由和操作按钮分别检查当前身份与权限，后端继续执行最终权限和数据归属检查。权限加载失败明确报错，不把缺失权限视作管理员。旧会话请求返回 401 不会清除新会话；关闭支付详情会使旧二维码生成结果和轮询结果失效。
 
 上游演示页面及测试源文件保留以便来源追溯，Sail 导航仅列出已接入页面，路由守卫要求 `meta.sail=true`，登录页单独放行；演示路由跳回工作台。演示任务接口不是 Sail 后端契约。前端旧测试不属于本次验证，应用 tsconfig 排除 `__tests__`。
 
 ## 本轮交付边界
 
-本轮执行 `pnpm install --frozen-lockfile --ignore-scripts`，未运行安装生命周期脚本；`pnpm build` 的 vue-tsc 与 Vite 构建成功。浏览器真实登录进入工作台，登录、目录查询和消息 WebSocket 经本地开发代理检查通过。登录页修复容器按内容收缩的问题，表单最大宽度 448px，品牌只出现一次，输入与按钮高度 44px，并检查 390px 视口无横向溢出。未运行测试套件；真实支付与云存储尚未联调。
 
 
 ## 2026-11-01 查询与界面验收更新

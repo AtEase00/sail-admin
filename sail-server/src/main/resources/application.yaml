@@ -77,9 +77,6 @@ sail:
     max-bytes: 20971520
   redis:
     legacy-compatible: false
-  pay:
-    compensation-enabled: true
-    compensation-delay: 60000
 logging:
   file:
     name: ./logs/sail-admin.log

@@ -1,8 +1,6 @@
 # Sail Admin
 
-Sail Admin 是一套企业内部用的管理后台。管理员在这里管账号、部门和权限，也可以发站内消息、管文件、看扫码收款。普通同事登录后，只能看到自己被授权的菜单和数据。
 
-前后端都在这个仓库里：后端是 Java，前端是 Vue。在自己电脑上可以跑起来做开发和验证。微信支付、支付宝、MinIO、阿里云 OSS 要填真实账号才能联调，没有商户资料时，支付页面只能看配置和记录。
 
 **想直接动手：** [在自己电脑上跑](#在自己电脑上跑) · [部署到服务器](#部署到服务器)
 
@@ -26,11 +24,8 @@ Sail Admin 是一套企业内部用的管理后台。管理员在这里管账号
 
 存储可以配多套：本机磁盘、MinIO、阿里云 OSS。新上传的文件进你选中的那一套默认存储。换默认存储不会把旧文件搬走，旧文件仍从当初那套配置里读。
 
-### 扫码收款
 
-支持微信 Native 和支付宝当面付：下单、查单、关掉未支付的单、整单退款。回调会先验签。网络抖动时有定时补偿，支付结果会记下来，业务侧用 `PaymentEventHandler` 按事件编号消费，重复通知不会处理两次。
 
-金额单位是人民币的「分」。钱包、分账、部分退款这次没有做。没有真实商户号时，不能完成真实付款。
 
 ### 定时任务
 
@@ -40,7 +35,6 @@ Sail Admin 是一套企业内部用的管理后台。管理员在这里管账号
 
 右上角进「个人中心」，可以看自己的组织和账号资料，改昵称和密码。界面有中文和英文，手机上侧栏会收成抽屉。弹窗可以拖动，也可以全屏。
 
-一个人从头用起来，大致是：初始化管理员 → 建部门、岗位和用户 → 给角色配菜单和数据范围 → 业务人员上传文件或发消息 → 在工作台、消息回执和操作审计里看结果。支付可以后接，挂到具体业务订单上。
 
 ## 技术栈
 
@@ -52,14 +46,12 @@ Sail Admin 是一套企业内部用的管理后台。管理员在这里管账号
 
 后端是一个进程，入口 `sail.server.SailApplication`，打出来的包是 `sail-server/target/sail-server-1.0.0.jar`。开发时监听 **8081**，生产镜像里监听 **8080**。数据库存业务数据；Redis 存登录会话、一次性票据和实时通知。`sail-gateway` 只留了目录，现在不用单独启动。
 
-模块怎么拆、权限和支付在边界上怎么处理，见 [架构说明](docs/architecture.md)。
 
 ```text
 sail-admin/
 ├── sail-dependencies/     依赖版本
 ├── sail-common/           公共工具
 ├── sail-framework/        Web、安全、MyBatis、Redis、日志、对象存储
-├── sail-modules/          系统、消息、文件、支付、定时任务
 ├── sail-server/           启动入口、环境配置、基础 SQL
 ├── sail-gateway/          预留，当前不部署
 ├── sail-ui/               管理前端
@@ -138,11 +130,9 @@ corepack pnpm dev --host localhost
 
 有三件事后面改起来很痛：
 
-- **AES 主密钥**（`sail.security.master-key`）用来加密支付和存储的密钥。已经产生密文之后，不能直接换成另一把，否则旧配置解不开。换之前先把数据库、文件和这把密钥一起备份。
 - **用户密码**在 `sys_user_credential` 里，是 BCrypt，和上面这把 AES 密钥无关。
 - **本地文件**默认写到 `./storage/<存储配置编号>/`。切换默认存储不移动旧文件。
 
-站点名称、登录失败几次会锁账号，这些和支付、存储的密钥是分开配的。逻辑删除的约定：`deleted=0` 表示还在，删掉时写成这一行自己的 `id`。
 
 ## 数据库升级
 
@@ -176,7 +166,6 @@ corepack pnpm build
 
 `-Dmaven.test.skip=true` 连测试代码都不编译，只为了快点出包。`-DskipTests` 仍会编译测试。前端 `build` 会先做 `vue-tsc` 类型检查。
 
-仓库里有自动测试和本地页面验收记录。真实的微信/支付宝交易、MinIO、阿里云 OSS，以及正式环境的 MySQL 8.4 / Redis 7，还需要各自再验一遍。
 
 ## 部署到服务器
 
@@ -308,7 +297,6 @@ sudo docker compose --env-file /app/projects/.env -f /app/projects/compose.yaml 
 
 `check` 看目录、密钥和 `.env`。HTTPS 时还会看证书域名、有效期和私钥是否配对。`init-db` 先拉起 MySQL 和 Redis，并且只往空库导入 `base.sql`。失败后库里可能已经有半截表，不要直接再跑一遍。`deploy` 用上传的 JAR 打出一个带 JRE 21 的镜像，先起后端，再起 Nginx。第一次不要单独先起 Nginx。
 
-浏览器打开 `<SAIL_SCHEME>://<SAIL_PUBLIC_HOST>/`。进来后看一遍登录、权限、发消息、断线重连、上传和预览。支付和云存储的公网回调，要等有 HTTPS 域名和真实商户资料再联调。
 
 生产配置在 [`application-prod.yaml`](deploy/app/projects/sailadmin/application-prod.yaml)。数据库和 Redis 用 Compose 内部的主机名，密码从 Docker secrets 注入。WebSocket 允许的来源由 `SAIL_SCHEME` 和 `SAIL_PUBLIC_HOST` 拼出来，所以改了对外地址之后要重建后端和 Nginx。密钥、密码、证书和 `/app/projects/.env` 都不要提交到 Git。
 
@@ -378,7 +366,6 @@ sudo install -m 0644 /实际证书链文件路径 /app/volumes/nginx/certs/fullc
 sudo install -m 0600 /实际私钥文件路径 /app/volumes/nginx/certs/privkey.pem
 ```
 
-`.env` 改成 `SAIL_SCHEME=https`、`SAIL_PUBLIC_HOST=<域名>`，再跑上面的 `check` 和 `switch-origin`。然后看 `https://<域名>/` 的登录和接口，以及 `wss://<域名>/ws/messages`。支付回调这类外部地址也要改成新域名。80 端口的访问会被跳到 443。
 
 ### 以后更新、以及回滚
 
@@ -417,7 +404,6 @@ sudo bash /app/projects/sailadmin/manage.sh rollback <备份目录名>
 - 后端的模块划分参考了 [RuoYi Office](https://github.com/yuqing2026/ruoyi-office) 的 `master-jdk17`（提交 `ad56d726368d8c321644d47898a76d3e86f1b548`）。业务是按本项目的范围重写的。上游 MIT 文本在 `licenses/ruoyi-office-MIT.txt`。
 - 前端基于 [shadcn-vue-admin](https://github.com/Whbbit1999/shadcn-vue-admin) 的 `main`（快照 `31a71ec84d8154486f32755a9e2ab761031a242c`）。上游说明在 `sail-ui/README.upstream.md`。`sail-ui/LICENSE` 保留了 `Copyright (c) 2024 Whbbit1999` 和 MIT 原文，分发时要带上。
 - 登录页背景 GhostFibers 来自 [Vue Bits](https://vue-bits.dev/)，版权 David Haz（2025），协议是 **MIT + Commons Clause License Condition v1.0**，原文在 `licenses/vue-bits-LICENSE.md`。可以放在这个应用里用，但不能单独把这个组件拿去卖、再许可或再分发。如果要把本仓库当成框架或模板对外发，先核对这份授权。背景用到的 `ogl` 遵循它自己的许可证。
-- 文件预览用了 PDF.js（Apache-2.0）、Mammoth（BSD-2-Clause）、ExcelJS（MIT）、Marked（MIT）、Apache POI（Apache-2.0）、vue-easy-lightbox（MIT）。富文本是 Tiptap（MIT）。Spring、MyBatis-Plus、Sa-Token 以及支付、对象存储的 SDK 各随其发布包。对外发行前，按最终依赖清单再对一遍版权、许可证和 NOTICE。
 
 ## 还想看细节
 

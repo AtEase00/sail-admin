@@ -203,84 +203,6 @@ CREATE TABLE message_record (
     `deleted` BIGINT NOT NULL DEFAULT 0 COMMENT '逻辑删除标记：0未删除，删除后等于本行主键id'
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='站内消息收件记录';
 
-CREATE TABLE pay_application (
-    `id` BIGINT AUTO_INCREMENT PRIMARY KEY COMMENT '主键编号',
-    `created_at` TIMESTAMP(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) COMMENT '创建时间，上海时区',
-    `updated_at` TIMESTAMP(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) COMMENT '最近更新时间，上海时区',
-    `code` VARCHAR(255) COMMENT '稳定业务编码',
-    `name` VARCHAR(255) COMMENT '名称',
-    `enabled` BOOLEAN COMMENT '是否启用，停用不影响历史数据读取',
-    `deleted` BIGINT NOT NULL DEFAULT 0 COMMENT '逻辑删除标记：0未删除，删除后等于本行主键id'
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='支付业务应用';
-
-CREATE TABLE pay_channel (
-    `id` BIGINT AUTO_INCREMENT PRIMARY KEY COMMENT '主键编号',
-    `created_at` TIMESTAMP(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) COMMENT '创建时间，上海时区',
-    `updated_at` TIMESTAMP(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) COMMENT '最近更新时间，上海时区',
-    `application_id` BIGINT COMMENT '支付业务应用编号',
-    `type` VARCHAR(32) COMMENT '渠道类型：WECHAT_NATIVE、ALIPAY_PRECREATE',
-    `name` VARCHAR(255) COMMENT '名称',
-    `app_id` VARCHAR(255) COMMENT '支付渠道应用ID',
-    `merchant_id` VARCHAR(255) COMMENT '微信商户号或支付宝seller_id',
-    `merchant_serial` VARCHAR(255) COMMENT '微信商户证书序列号',
-    `public_key_id` VARCHAR(255) COMMENT '微信支付平台公钥ID',
-    `private_key_cipher` TEXT COMMENT '商户私钥的AES-GCM密文',
-    `public_key_cipher` TEXT COMMENT '支付平台公钥的AES-GCM密文',
-    `api_v3_key_cipher` TEXT COMMENT '微信APIv3密钥的AES-GCM密文',
-    `notify_base_url` VARCHAR(255) COMMENT '公网HTTPS回调基础地址',
-    `enabled` BOOLEAN COMMENT '是否启用，停用不影响历史数据读取',
-    `deleted` BIGINT NOT NULL DEFAULT 0 COMMENT '逻辑删除标记：0未删除，删除后等于本行主键id'
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='支付渠道与加密凭据';
-
-CREATE TABLE pay_notification (
-    `id` BIGINT AUTO_INCREMENT PRIMARY KEY COMMENT '主键编号',
-    `created_at` TIMESTAMP(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) COMMENT '创建时间，上海时区',
-    `updated_at` TIMESTAMP(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) COMMENT '最近更新时间，上海时区',
-    `order_id` BIGINT COMMENT '支付订单编号',
-    `business_no` VARCHAR(255) COMMENT '业务系统订单号，应用内幂等',
-    `event_type` VARCHAR(32) COMMENT '业务事件类型：PAID或REFUNDED',
-    `status` VARCHAR(32) COMMENT '投递状态：WAITING待投递、DELIVERED已完成',
-    `attempts` INT NOT NULL DEFAULT 0 COMMENT '业务处理器调用次数',
-    `next_attempt_at` TIMESTAMP(6) COMMENT '下次允许投递时间',
-    `last_error` VARCHAR(255) COMMENT '最近错误类型或明确诊断，不包含秘密',
-    `deleted` BIGINT NOT NULL DEFAULT 0 COMMENT '逻辑删除标记：0未删除，删除后等于本行主键id'
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='支付业务事件投递记录';
-
-CREATE TABLE pay_order (
-    `id` BIGINT AUTO_INCREMENT PRIMARY KEY COMMENT '主键编号',
-    `created_at` TIMESTAMP(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) COMMENT '创建时间，上海时区',
-    `updated_at` TIMESTAMP(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) COMMENT '最近更新时间，上海时区',
-    `application_id` BIGINT COMMENT '支付业务应用编号',
-    `channel_id` BIGINT COMMENT '支付渠道配置编号',
-    `owner_id` BIGINT COMMENT '所属用户编号',
-    `business_no` VARCHAR(255) COMMENT '业务系统订单号，应用内幂等',
-    `order_no` VARCHAR(255) COMMENT '稳定渠道商户订单号，32位随机字符串',
-    `subject` VARCHAR(255) COMMENT '交易标题',
-    `amount` BIGINT COMMENT '人民币金额，单位分，必须大于0',
-    `currency` VARCHAR(32) COMMENT '币种，首期固定CNY',
-    `status` VARCHAR(32) COMMENT '支付状态：PENDING、PAID、CLOSED、REFUNDED',
-    `qr_code` VARCHAR(2048) COMMENT '渠道返回的二维码内容',
-    `channel_trade_no` VARCHAR(255) COMMENT '实际渠道支付交易流水号',
-    `expires_at` TIMESTAMP(6) COMMENT '订单固定付款截止时间',
-    `paid_at` TIMESTAMP(6) COMMENT '本地确认渠道支付成功的时间',
-    `last_error` VARCHAR(255) COMMENT '最近错误类型或明确诊断，不包含秘密',
-    `deleted` BIGINT NOT NULL DEFAULT 0 COMMENT '逻辑删除标记：0未删除，删除后等于本行主键id'
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='扫码支付订单';
-
-CREATE TABLE pay_refund (
-    `id` BIGINT AUTO_INCREMENT PRIMARY KEY COMMENT '主键编号',
-    `created_at` TIMESTAMP(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) COMMENT '创建时间，上海时区',
-    `updated_at` TIMESTAMP(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) COMMENT '最近更新时间，上海时区',
-    `order_id` BIGINT COMMENT '支付订单编号',
-    `refund_no` VARCHAR(255) COMMENT '稳定商户退款单号，重试复用',
-    `reason` VARCHAR(255) COMMENT '整单退款原因',
-    `amount` BIGINT COMMENT '人民币金额，单位分，必须大于0',
-    `status` VARCHAR(32) COMMENT '退款状态：PROCESSING处理中、SUCCESS成功',
-    `channel_refund_no` VARCHAR(255) COMMENT '实际渠道退款流水，渠道未提供则为空',
-    `last_error` VARCHAR(255) COMMENT '最近错误类型或明确诊断，不包含秘密',
-    `deleted` BIGINT NOT NULL DEFAULT 0 COMMENT '逻辑删除标记：0未删除，删除后等于本行主键id'
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='整单退款记录';
-
 CREATE TABLE sys_user_role (
     `id` BIGINT AUTO_INCREMENT PRIMARY KEY COMMENT '主键编号',
     `user_id` BIGINT NOT NULL COMMENT '用户编号',
@@ -309,14 +231,6 @@ CREATE TABLE sys_user_post (
     `deleted` BIGINT NOT NULL DEFAULT 0 COMMENT '逻辑删除标记：0未删除，删除后等于本行主键id',
     UNIQUE KEY uk_sys_user_post_active (user_id,post_id,deleted)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='用户岗位关系';
-CREATE TABLE job_lease (
-    `id` BIGINT AUTO_INCREMENT PRIMARY KEY COMMENT '主键编号',
-    `name` VARCHAR(80) NOT NULL COMMENT '任务唯一名称',
-    `owner` VARCHAR(64) COMMENT '当前租约持有者随机标识',
-    `lease_until` TIMESTAMP(6) NOT NULL COMMENT '租约有效截止时间',
-    `deleted` BIGINT NOT NULL DEFAULT 0 COMMENT '逻辑删除标记：0未删除，删除后等于本行主键id',
-    UNIQUE KEY uk_job_name (name)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='后台任务执行租约';
 CREATE UNIQUE INDEX uk_user_username ON sys_user(`username`,deleted);
 CREATE UNIQUE INDEX uk_role_code ON sys_role(`code`,deleted);
 CREATE UNIQUE INDEX uk_post_code ON sys_post(`code`,deleted);
@@ -326,20 +240,10 @@ CREATE UNIQUE INDEX uk_template_code ON message_template(`code`,deleted);
 CREATE INDEX idx_message_recipient_read ON message_record(recipient_id,read_flag,id);
 CREATE INDEX idx_file_owner_status ON file_object(owner_id,status,id);
 CREATE INDEX idx_file_storage ON file_object(storage_id);
-CREATE UNIQUE INDEX uk_pay_app_code ON pay_application(code);
-CREATE UNIQUE INDEX uk_pay_business_no ON pay_order(application_id,business_no);
-CREATE UNIQUE INDEX uk_pay_order_no ON pay_order(order_no);
-CREATE INDEX idx_pay_pending ON pay_order(status,updated_at);
-CREATE UNIQUE INDEX uk_refund_order ON pay_refund(order_id);
-CREATE UNIQUE INDEX uk_refund_no ON pay_refund(refund_no);
-CREATE INDEX idx_refund_pending ON pay_refund(status,updated_at);
-CREATE UNIQUE INDEX uk_pay_event ON pay_notification(order_id,event_type);
-CREATE INDEX idx_pay_notify_pending ON pay_notification(status,next_attempt_at);
 CREATE INDEX idx_audit_created ON sys_audit(created_at);
 INSERT INTO sys_role(id,name,code,status,data_scope,built_in) VALUES (1,'超级管理员','SUPER_ADMIN',1,1,TRUE);
 INSERT INTO file_storage_config(id,name,type,enabled) VALUES (1,'默认本地磁盘','LOCAL',TRUE);
 INSERT INTO file_storage_default(id,config_id) VALUES (1,1);
-INSERT INTO job_lease(name,lease_until) VALUES ('pay-compensation','2000-01-01 00:00:00');
 INSERT INTO sys_config(config_key,config_value,description) VALUES ('website.title','Sail Admin','网站名称'),('login.max_attempts','5','连续登录失败锁定阈值'),('login.lock_minutes','15','账号锁定分钟数');
 INSERT INTO sys_menu(id,name,permission,type,sort_order,status) VALUES (1,'system:user:query','system:user:query','BUTTON',1,1);
 INSERT INTO sys_menu(id,name,permission,type,sort_order,status) VALUES (2,'system:user:write','system:user:write','BUTTON',2,1);
@@ -358,14 +262,8 @@ INSERT INTO sys_menu(id,name,permission,type,sort_order,status) VALUES (14,'file
 INSERT INTO sys_menu(id,name,permission,type,sort_order,status) VALUES (15,'message:template:query','message:template:query','BUTTON',15,1);
 INSERT INTO sys_menu(id,name,permission,type,sort_order,status) VALUES (16,'message:template:write','message:template:write','BUTTON',16,1);
 INSERT INTO sys_menu(id,name,permission,type,sort_order,status) VALUES (17,'message:send','message:send','BUTTON',17,1);
-INSERT INTO sys_menu(id,name,permission,type,sort_order,status) VALUES (18,'pay:query','pay:query','BUTTON',18,1);
-INSERT INTO sys_menu(id,name,permission,type,sort_order,status) VALUES (19,'pay:create','pay:create','BUTTON',19,1);
-INSERT INTO sys_menu(id,name,permission,type,sort_order,status) VALUES (20,'pay:manage','pay:manage','BUTTON',20,1);
-INSERT INTO sys_menu(id,name,permission,type,sort_order,status) VALUES (21,'pay:refund','pay:refund','BUTTON',21,1);
 
 ALTER TABLE sys_role ADD CONSTRAINT ck_role_scope CHECK(data_scope BETWEEN 1 AND 5);
-ALTER TABLE pay_order ADD CONSTRAINT ck_order_amount CHECK(amount > 0);
-ALTER TABLE pay_refund ADD CONSTRAINT ck_refund_amount CHECK(amount > 0);
 ALTER TABLE sys_user_role ADD CONSTRAINT fk_user_role_user FOREIGN KEY(user_id) REFERENCES sys_user(id);
 ALTER TABLE sys_user_role ADD CONSTRAINT fk_user_role_role FOREIGN KEY(role_id) REFERENCES sys_role(id);
 ALTER TABLE sys_role_menu ADD CONSTRAINT fk_role_menu_role FOREIGN KEY(role_id) REFERENCES sys_role(id);
@@ -376,11 +274,6 @@ ALTER TABLE sys_user_post ADD CONSTRAINT fk_user_post_user FOREIGN KEY(user_id) 
 ALTER TABLE sys_user_post ADD CONSTRAINT fk_user_post_post FOREIGN KEY(post_id) REFERENCES sys_post(id);
 ALTER TABLE file_storage_default ADD CONSTRAINT fk_storage_default FOREIGN KEY(config_id) REFERENCES file_storage_config(id);
 ALTER TABLE file_object ADD CONSTRAINT fk_file_storage FOREIGN KEY(storage_id) REFERENCES file_storage_config(id);
-ALTER TABLE pay_channel ADD CONSTRAINT fk_channel_app FOREIGN KEY(application_id) REFERENCES pay_application(id);
-ALTER TABLE pay_order ADD CONSTRAINT fk_order_app FOREIGN KEY(application_id) REFERENCES pay_application(id);
-ALTER TABLE pay_order ADD CONSTRAINT fk_order_channel FOREIGN KEY(channel_id) REFERENCES pay_channel(id);
-ALTER TABLE pay_refund ADD CONSTRAINT fk_refund_order FOREIGN KEY(order_id) REFERENCES pay_order(id);
-ALTER TABLE pay_notification ADD CONSTRAINT fk_notify_order FOREIGN KEY(order_id) REFERENCES pay_order(id);
 
 INSERT INTO sys_menu(id,name,permission,type,sort_order,status) VALUES (22,'消息记录','message:query','BUTTON',22,1);
 
@@ -388,7 +281,6 @@ INSERT INTO sys_menu(id,name,permission,type,sort_order,status) VALUES (22,'消�
 INSERT INTO sys_menu(name,path,icon,type,sort_order,status) SELECT '工作空间','/workspace','house','DIRECTORY',1,1 WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE path='/workspace' AND deleted=0);
 INSERT INTO sys_menu(name,path,icon,type,sort_order,status) SELECT '系统管理','/system','settings-2','DIRECTORY',2,1 WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE path='/system' AND deleted=0);
 INSERT INTO sys_menu(name,path,icon,type,sort_order,status) SELECT '文件与消息','/content','folder','DIRECTORY',3,1 WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE path='/content' AND deleted=0);
-INSERT INTO sys_menu(name,path,icon,type,sort_order,status) SELECT '支付管理','/pay','credit-card','DIRECTORY',4,1 WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE path='/pay' AND deleted=0);
 INSERT INTO sys_menu(parent_id,name,path,icon,permission,type,sort_order,status) SELECT (SELECT id FROM sys_menu WHERE path='/workspace' AND deleted=0),'工作台','/dashboard','house',NULL,'MENU',1,1 WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE path='/dashboard' AND deleted=0);
 INSERT INTO sys_menu(parent_id,name,path,icon,permission,type,sort_order,status) SELECT (SELECT id FROM sys_menu WHERE path='/system' AND deleted=0),'用户管理','/system/users','users','system:user:query','MENU',2,1 WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE path='/system/users' AND deleted=0);
 INSERT INTO sys_menu(parent_id,name,path,icon,permission,type,sort_order,status) SELECT (SELECT id FROM sys_menu WHERE path='/system' AND deleted=0),'角色授权','/system/roles','shield-check','system:role:query','MENU',3,1 WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE path='/system/roles' AND deleted=0);
@@ -402,11 +294,6 @@ INSERT INTO sys_menu(parent_id,name,path,icon,permission,type,sort_order,status)
 INSERT INTO sys_menu(parent_id,name,path,icon,permission,type,sort_order,status) SELECT (SELECT id FROM sys_menu WHERE path='/content' AND deleted=0),'消息模板','/messages/templates','file-text','message:template:query','MENU',11,1 WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE path='/messages/templates' AND deleted=0);
 INSERT INTO sys_menu(parent_id,name,path,icon,permission,type,sort_order,status) SELECT (SELECT id FROM sys_menu WHERE path='/content' AND deleted=0),'消息发送','/messages/send','send','message:send','MENU',12,1 WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE path='/messages/send' AND deleted=0);
 INSERT INTO sys_menu(parent_id,name,path,icon,permission,type,sort_order,status) SELECT (SELECT id FROM sys_menu WHERE path='/content' AND deleted=0),'消息记录','/messages/history','mail','message:query','MENU',13,1 WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE path='/messages/history' AND deleted=0);
-INSERT INTO sys_menu(parent_id,name,path,icon,permission,type,sort_order,status) SELECT (SELECT id FROM sys_menu WHERE path='/pay' AND deleted=0),'支付订单','/pay/orders','credit-card','pay:query','MENU',14,1 WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE path='/pay/orders' AND deleted=0);
-INSERT INTO sys_menu(parent_id,name,path,icon,permission,type,sort_order,status) SELECT (SELECT id FROM sys_menu WHERE path='/pay' AND deleted=0),'支付应用','/pay/applications','blocks','pay:query','MENU',15,1 WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE path='/pay/applications' AND deleted=0);
-INSERT INTO sys_menu(parent_id,name,path,icon,permission,type,sort_order,status) SELECT (SELECT id FROM sys_menu WHERE path='/pay' AND deleted=0),'支付渠道','/pay/channels','wallet',NULL,'MENU',16,1 WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE path='/pay/channels' AND deleted=0);
-INSERT INTO sys_menu(parent_id,name,path,icon,permission,type,sort_order,status) SELECT (SELECT id FROM sys_menu WHERE path='/pay' AND deleted=0),'退款记录','/pay/refunds','receipt','pay:manage','MENU',17,1 WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE path='/pay/refunds' AND deleted=0);
-INSERT INTO sys_menu(parent_id,name,path,icon,permission,type,sort_order,status) SELECT (SELECT id FROM sys_menu WHERE path='/pay' AND deleted=0),'业务通知','/pay/notifications','bell','pay:manage','MENU',18,1 WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE path='/pay/notifications' AND deleted=0);
 UPDATE sys_menu SET parent_id=(SELECT id FROM (SELECT id,path,deleted FROM sys_menu) menu_parent WHERE path='/system/users' AND deleted=0) WHERE type='BUTTON' AND permission='system:user:query' AND parent_id IS NULL AND deleted=0;
 UPDATE sys_menu SET parent_id=(SELECT id FROM (SELECT id,path,deleted FROM sys_menu) menu_parent WHERE path='/system/users' AND deleted=0) WHERE type='BUTTON' AND permission='system:user:write' AND parent_id IS NULL AND deleted=0;
 UPDATE sys_menu SET parent_id=(SELECT id FROM (SELECT id,path,deleted FROM sys_menu) menu_parent WHERE path='/system/roles' AND deleted=0) WHERE type='BUTTON' AND permission='system:role:query' AND parent_id IS NULL AND deleted=0;
@@ -424,10 +311,6 @@ UPDATE sys_menu SET parent_id=(SELECT id FROM (SELECT id,path,deleted FROM sys_m
 UPDATE sys_menu SET parent_id=(SELECT id FROM (SELECT id,path,deleted FROM sys_menu) menu_parent WHERE path='/messages/templates' AND deleted=0) WHERE type='BUTTON' AND permission='message:template:query' AND parent_id IS NULL AND deleted=0;
 UPDATE sys_menu SET parent_id=(SELECT id FROM (SELECT id,path,deleted FROM sys_menu) menu_parent WHERE path='/messages/templates' AND deleted=0) WHERE type='BUTTON' AND permission='message:template:write' AND parent_id IS NULL AND deleted=0;
 UPDATE sys_menu SET parent_id=(SELECT id FROM (SELECT id,path,deleted FROM sys_menu) menu_parent WHERE path='/messages/send' AND deleted=0) WHERE type='BUTTON' AND permission='message:send' AND parent_id IS NULL AND deleted=0;
-UPDATE sys_menu SET parent_id=(SELECT id FROM (SELECT id,path,deleted FROM sys_menu) menu_parent WHERE path='/pay/orders' AND deleted=0) WHERE type='BUTTON' AND permission='pay:query' AND parent_id IS NULL AND deleted=0;
-UPDATE sys_menu SET parent_id=(SELECT id FROM (SELECT id,path,deleted FROM sys_menu) menu_parent WHERE path='/pay/orders' AND deleted=0) WHERE type='BUTTON' AND permission='pay:create' AND parent_id IS NULL AND deleted=0;
-UPDATE sys_menu SET parent_id=(SELECT id FROM (SELECT id,path,deleted FROM sys_menu) menu_parent WHERE path='/pay/orders' AND deleted=0) WHERE type='BUTTON' AND permission='pay:manage' AND parent_id IS NULL AND deleted=0;
-UPDATE sys_menu SET parent_id=(SELECT id FROM (SELECT id,path,deleted FROM sys_menu) menu_parent WHERE path='/pay/refunds' AND deleted=0) WHERE type='BUTTON' AND permission='pay:refund' AND parent_id IS NULL AND deleted=0;
 UPDATE sys_menu SET parent_id=(SELECT id FROM (SELECT id,path,deleted FROM sys_menu) menu_parent WHERE path='/messages/history' AND deleted=0) WHERE type='BUTTON' AND permission='message:query' AND parent_id IS NULL AND deleted=0;
 -- 可维护中文标签的系统字典，内置业务值保持稳定。
 INSERT INTO sys_dictionary_type(code,name,status,built_in,remark) SELECT 'sys_status','启停状态',1,TRUE,'系统组件展示与筛选' WHERE NOT EXISTS (SELECT 1 FROM sys_dictionary_type WHERE code='sys_status' AND deleted=0);
@@ -470,14 +353,6 @@ INSERT INTO sys_dictionary_type(code,name,status,built_in,remark) SELECT 'file_s
 INSERT INTO sys_dictionary(type_code,label,value,sort_order,status,color,is_default,built_in) SELECT 'file_storage_type','本地磁盘','LOCAL',0,1,'default',FALSE,TRUE WHERE NOT EXISTS (SELECT 1 FROM sys_dictionary WHERE type_code='file_storage_type' AND value='LOCAL' AND deleted=0);
 INSERT INTO sys_dictionary(type_code,label,value,sort_order,status,color,is_default,built_in) SELECT 'file_storage_type','MinIO','MINIO',1,1,'processing',FALSE,TRUE WHERE NOT EXISTS (SELECT 1 FROM sys_dictionary WHERE type_code='file_storage_type' AND value='MINIO' AND deleted=0);
 INSERT INTO sys_dictionary(type_code,label,value,sort_order,status,color,is_default,built_in) SELECT 'file_storage_type','阿里云 OSS','ALIYUN',2,1,'processing',FALSE,TRUE WHERE NOT EXISTS (SELECT 1 FROM sys_dictionary WHERE type_code='file_storage_type' AND value='ALIYUN' AND deleted=0);
-INSERT INTO sys_dictionary_type(code,name,status,built_in,remark) SELECT 'pay_order_status','支付订单状态',1,TRUE,'系统组件展示与筛选' WHERE NOT EXISTS (SELECT 1 FROM sys_dictionary_type WHERE code='pay_order_status' AND deleted=0);
-INSERT INTO sys_dictionary(type_code,label,value,sort_order,status,color,is_default,built_in) SELECT 'pay_order_status','待支付','PENDING',0,1,'warning',FALSE,TRUE WHERE NOT EXISTS (SELECT 1 FROM sys_dictionary WHERE type_code='pay_order_status' AND value='PENDING' AND deleted=0);
-INSERT INTO sys_dictionary(type_code,label,value,sort_order,status,color,is_default,built_in) SELECT 'pay_order_status','已支付','PAID',1,1,'success',FALSE,TRUE WHERE NOT EXISTS (SELECT 1 FROM sys_dictionary WHERE type_code='pay_order_status' AND value='PAID' AND deleted=0);
-INSERT INTO sys_dictionary(type_code,label,value,sort_order,status,color,is_default,built_in) SELECT 'pay_order_status','已关闭','CLOSED',2,1,'default',FALSE,TRUE WHERE NOT EXISTS (SELECT 1 FROM sys_dictionary WHERE type_code='pay_order_status' AND value='CLOSED' AND deleted=0);
-INSERT INTO sys_dictionary(type_code,label,value,sort_order,status,color,is_default,built_in) SELECT 'pay_order_status','已退款','REFUNDED',3,1,'default',FALSE,TRUE WHERE NOT EXISTS (SELECT 1 FROM sys_dictionary WHERE type_code='pay_order_status' AND value='REFUNDED' AND deleted=0);
-INSERT INTO sys_dictionary_type(code,name,status,built_in,remark) SELECT 'pay_refund_status','退款状态',1,TRUE,'系统组件展示与筛选' WHERE NOT EXISTS (SELECT 1 FROM sys_dictionary_type WHERE code='pay_refund_status' AND deleted=0);
-INSERT INTO sys_dictionary(type_code,label,value,sort_order,status,color,is_default,built_in) SELECT 'pay_refund_status','处理中','PROCESSING',0,1,'processing',FALSE,TRUE WHERE NOT EXISTS (SELECT 1 FROM sys_dictionary WHERE type_code='pay_refund_status' AND value='PROCESSING' AND deleted=0);
-INSERT INTO sys_dictionary(type_code,label,value,sort_order,status,color,is_default,built_in) SELECT 'pay_refund_status','成功','SUCCESS',1,1,'success',FALSE,TRUE WHERE NOT EXISTS (SELECT 1 FROM sys_dictionary WHERE type_code='pay_refund_status' AND value='SUCCESS' AND deleted=0);
 INSERT INTO sys_dictionary_type(code,name,status,built_in,remark) SELECT 'message_read_status','消息阅读状态',1,TRUE,'系统组件展示与筛选' WHERE NOT EXISTS (SELECT 1 FROM sys_dictionary_type WHERE code='message_read_status' AND deleted=0);
 INSERT INTO sys_dictionary(type_code,label,value,sort_order,status,color,is_default,built_in) SELECT 'message_read_status','未读','false',0,1,'warning',FALSE,TRUE WHERE NOT EXISTS (SELECT 1 FROM sys_dictionary WHERE type_code='message_read_status' AND value='false' AND deleted=0);
 INSERT INTO sys_dictionary(type_code,label,value,sort_order,status,color,is_default,built_in) SELECT 'message_read_status','已读','true',1,1,'default',FALSE,TRUE WHERE NOT EXISTS (SELECT 1 FROM sys_dictionary WHERE type_code='message_read_status' AND value='true' AND deleted=0);

@@ -33,7 +33,7 @@ const auditError = useMessageError()
 const onlineError = useMessageError()
 const today = new Intl.DateTimeFormat('zh-CN', { year: 'numeric', month: 'long', day: 'numeric', weekday: 'long' }).format(new Date())
 const canAudit = computed(() => auth.can('system:audit:query'))
-const shortcuts = computed(() => navigation.filter(item => ['/system/users', '/system/roles', '/files', '/messages/history', '/pay/orders', '/system/audit'].includes(item.path) && canAccessPage(item, auth)))
+const shortcuts = computed(() => navigation.filter(item => ['/system/users', '/system/roles', '/files', '/messages/history', '/system/audit'].includes(item.path) && canAccessPage(item, auth)))
 const totals = computed(() => audit.value?.days.reduce((sum, day) => ({ success: sum.success + day.success, failed: sum.failed + day.failed }), { success: 0, failed: 0 }))
 const todayActivity = computed(() => audit.value?.days.at(-1))
 const successRate = computed(() => {

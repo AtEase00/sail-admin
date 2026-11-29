@@ -83,7 +83,7 @@ const statusFilter = computed(() => {
     return undefined
   return { key: field.key, options: (field.dictionary ? dictionaries.options(field.dictionary) : field.options)?.map(item => ({ value: String(item.value), label: item.label })) ?? [{ value: 'true', label: '启用' }, { value: 'false', label: '停用' }] }
 })
-const searchHint = computed(() => ({ users: '账号或显示名称', audit: '操作名称或追踪号', history: '消息标题', refunds: '退款单号或原因', notifications: '业务订单号', menus: '菜单名称、路由或权限标识', roles: '请输入角色名称或编码' }[props.resource] ?? '名称、编码等关键词'))
+const searchHint = computed(() => ({ users: '账号或显示名称', audit: '操作名称或追踪号', history: '消息标题', menus: '菜单名称、路由或权限标识', roles: '请输入角色名称或编码' }[props.resource] ?? '名称、编码等关键词'))
 const loading = ref(false)
 const error = useMessageError()
 const editor = ref(false)

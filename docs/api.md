@@ -2,11 +2,9 @@
 
 ## 通用约定
 
-本地服务地址 `http://127.0.0.1:8080`。下面 curl 可导入 Apifox；建立 `baseUrl`、`token` 等环境变量，路径里的资源编号必须使用实际接口返回值，不能把示例编号作为已存在的业务数据。`{{...}}` 是待填写的 Apifox 变量，所有密码和商户资料由操作者填写。
 
-JSON 接口返回 `{"code":0,"message":"成功","data":...,"traceId":"..."}`；失败使用实际 HTTP 状态和对应非零 code。文件下载、微信/支付宝回调响应遵循各自协议。分页参数 `page` 从 1 开始，默认 `size=20`、上限 200；分页 data 为 `total/page/size/records`。请求/响应携带 `X-Trace-Id` 便于关联日志。
 
-除登录、渠道回调和显式公开文件外，所有 `/api/**` 都需要 `Authorization: Bearer {{token}}`。超级管理员拥有全部功能权限；标记“超级管理员”的操作还校验 `SUPER_ADMIN` 角色，只有同名按钮权限并不足以执行。
+除登录和显式公开文件外，所有 `/api/**` 都需要 `Authorization: Bearer {{token}}`。超级管理员拥有全部功能权限；标记“超级管理员”的操作还校验 `SUPER_ADMIN` 角色，只有同名按钮权限并不足以执行。
 
 ## 登录与账号
 
@@ -62,7 +60,6 @@ curl --request PUT '{{baseUrl}}/api/system/configs/{{configId}}' --header 'Autho
 
 创建接口 data 返回新编号；更新请求除用户外与创建字段一致。用户更新只接收 `nickname/deptId/status`；重置密码只接收 `password`；用户岗位和角色部门分配均为 `{"ids":[实际编号]}`。
 
-菜单类型仅 `DIRECTORY/MENU/BUTTON`，按钮必须给出 permission。系统参数只支持 `website.title`、`website.logo`、`login.max_attempts`、`login.lock_minutes`，登录策略值是 1～60 的整数字符串；支付/存储秘密不得写入系统参数表。
 
 ## 文件与多实例存储
 
@@ -131,54 +128,10 @@ WebSocket 连接 `ws://127.0.0.1:8080/ws/messages?ticket=<返回票据>`，生�
 
 已有库备份后执行 `scripts/migrations/20261101-message-center.sql`，该脚本只用于未执行本次消息升级的库，不能重复运行。新建空库使用 `base.sql`，不要对已有库重新导入。
 
-## 支付配置
 
-先创建应用，再在该应用下创建微信或支付宝渠道。配置的启停只限制新订单，历史订单继续用原渠道查单、退款。已有交易的渠道禁止变更所属应用、类型、appId、merchantId，商户更换应新建渠道。
-
-```bash
-curl --request POST '{{baseUrl}}/api/pay/applications' --header 'Authorization: Bearer {{token}}' --header 'Content-Type: application/json' --data-raw '{"code":"business_order","name":"业务订单","enabled":true}'
-curl --request POST '{{baseUrl}}/api/pay/channels' --header 'Authorization: Bearer {{token}}' --header 'Content-Type: application/json' --data-raw '{"applicationId":{{payApplicationId}},"type":"WECHAT_NATIVE","name":"微信 Native","appId":"{{wechatAppId}}","merchantId":"{{wechatMerchantId}}","merchantSerial":"{{wechatMerchantSerial}}","publicKeyId":"{{wechatPublicKeyId}}","privateKey":"{{wechatMerchantPrivateKeyPem}}","publicKey":"{{wechatPlatformPublicKeyPem}}","apiV3Key":"{{wechatApiV3Key}}","notifyBaseUrl":"{{notifyBaseUrl}}","enabled":true}'
-curl --request POST '{{baseUrl}}/api/pay/channels' --header 'Authorization: Bearer {{token}}' --header 'Content-Type: application/json' --data-raw '{"applicationId":{{payApplicationId}},"type":"ALIPAY_PRECREATE","name":"支付宝当面付","appId":"{{alipayAppId}}","merchantId":"{{alipaySellerId}}","merchantSerial":null,"publicKeyId":null,"privateKey":"{{alipayPrivateKeyPem}}","publicKey":"{{alipayPublicKeyPem}}","apiV3Key":null,"notifyBaseUrl":"{{notifyBaseUrl}}","enabled":true}'
-curl --request GET '{{baseUrl}}/api/pay/channels' --header 'Authorization: Bearer {{token}}'
-```
-
-应用查询 `GET /applications` 需 `pay:query`；`GET /channels/available` 需 `pay:create`，仅返回启用应用下启用渠道的 id/applicationId/name/type，不含商户凭据；创建/更新应用、查询全部渠道及创建/更新渠道均需超级管理员。应用更新为 `PUT /applications/{id}`，渠道更新为 `PUT /channels/{id}`，字段与创建一致；应用 code 不能更改。秘密更新传空保留原值；创建时必须提供真实密钥。
-
-`notifyBaseUrl` 必须是实际公网 HTTPS 基础地址，不带查询参数或 fragment；渠道自动追加：
-
-- 微信：`/api/pay/callback/wechat/{channelId}`，官方 JSON 原文及签名头；成功返回 HTTP 204。
-- 支付宝：`/api/pay/callback/alipay/{channelId}`，官方 form-urlencoded 通知；成功返回纯文本 `success`。
-
-回调不要求后台登录，但必须通过 SDK 验签和商户校验，再主动查单核实交易。不要手写无签名 curl 冒充有效回调。私钥在 JSON 中需正确转义换行；环境变量插入 PEM 时同样需要保持合法 JSON。支付宝使用正式网关，当前没有沙箱开关。
-
-## 二维码、查单、关单与退款
-
-```bash
-curl --request POST '{{baseUrl}}/api/pay/orders' --header 'Authorization: Bearer {{token}}' --header 'Content-Type: application/json' --data-raw '{"applicationId":{{payApplicationId}},"channelId":{{channelId}},"businessNo":"{{businessOrderNo}}","subject":"业务订单支付","amount":{{amountInCents}},"expiresMinutes":15}'
-curl --request GET '{{baseUrl}}/api/pay/orders/{{payOrderId}}' --header 'Authorization: Bearer {{token}}'
-curl --request POST '{{baseUrl}}/api/pay/orders/{{payOrderId}}/sync' --header 'Authorization: Bearer {{token}}'
-curl --request POST '{{baseUrl}}/api/pay/orders/{{payOrderId}}/resubmit' --header 'Authorization: Bearer {{token}}'
-curl --request POST '{{baseUrl}}/api/pay/orders/{{payOrderId}}/close' --header 'Authorization: Bearer {{token}}'
-curl --request POST '{{baseUrl}}/api/pay/orders/{{payOrderId}}/refund' --header 'Authorization: Bearer {{token}}' --header 'Content-Type: application/json' --data-raw '{"reason":"用户申请整单退款"}'
-curl --request GET '{{baseUrl}}/api/pay/refunds?page=1&size=20' --header 'Authorization: Bearer {{token}}'
-curl --request GET '{{baseUrl}}/api/pay/notifications?page=1&size=20' --header 'Authorization: Bearer {{token}}'
-```
-
-创建和重新下单需 `pay:create`；列表 `GET /orders`、详情和 sync 需 `pay:query`；close、退款列表和通知列表需 `pay:manage`；refund 需 `pay:refund`。同时检查归属，跨用户操作需 `pay:manage`。配置和管理权限应只授予可信的管理/业务操作方，不能将允许提交金额的创建接口直接开放给普通消费者。
-
-amount 是 1～100000000 的整数分，expiresMinutes 为 1～120。businessNo 在应用内唯一，重试必须保持原金额、渠道、操作者和标题；不一致返回 409。首次网络失败仍可能已经保存订单，可按列表中 businessNo 查回记录，再使用 sync/resubmit；不要生成新的业务单号重扣。
-
-订单返回 `qrCode` 为渠道二维码文本，前端绘制二维码后轮询本地订单状态；同步接口发起真实渠道查单。状态：PENDING 待付、PAID 已付、CLOSED 已关闭、REFUNDED 已全退。resubmit 只接受未过期 PENDING，保留原渠道单号和到期时间。关单竞争由查单与条件更新处理，未知/网络失败不能宣告成功。
-
-refund 首期只做整单退款，同一订单复用一个退款号；处理中保留 PROCESSING，渠道确认成功后为 SUCCESS，订单转 REFUNDED。支付宝退款查询未返回独立渠道退款流水时 `channelRefundNo` 保持 null，不拿支付交易号替代。
-
-支付/退款状态变更会写入 WAITING 通知。业务模块按应用 code 提供唯一 `PaymentEventHandler`，使用 eventId 幂等更新业务后才标记 DELIVERED；同一订单先投递支付事件，再投递退款事件。不存在处理器时 lastError 明确说明，并继续等待；这是接入点，不是模拟交付成功。
-
-后台默认每 60 秒补偿，每类最多 50 条，由数据库租约协调多实例。查单/退款/业务通知异常保留诊断类型或明确说明，不会自动改用其他商户或其他支付渠道。真实商户、数据库、Redis、云存储尚未完成联调，见 [交付记录](delivery-status.md)。
 
 ## 管理能力补充（2026-11-01）
 
-最新本地数据库与 Redis 验收已完成；真实商户和云存储联调边界仍保留。详细结果见 [界面验收](ui-acceptance-20261101.md)。
 
 - 业务响应时间使用 `yyyy-MM-dd HH:mm:ss`，例如 `2026-11-01 14:30:25`。
 - 所有请求响应包含 `X-Trace-Id`，统一 JSON 的 `traceId` 与其一致；请求日志和操作审计沿用同一值。

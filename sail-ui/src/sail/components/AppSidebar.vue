@@ -19,7 +19,7 @@ const expandedGroup = ref<string | null>(null)
 const hoveredGroup = ref<string | null>(null)
 const openedByHover = ref(false)
 let closeTimer: ReturnType<typeof setTimeout> | undefined
-const groupPaths: Record<string, string> = { 工作空间: '/workspace', 系统管理: '/system', 文件管理: '/content', 消息管理: '/messages/manage', 支付管理: '/pay' }
+const groupPaths: Record<string, string> = { 工作空间: '/workspace', 系统管理: '/system', 文件管理: '/content', 消息管理: '/messages/manage' }
 const items = computed(() => navigation.filter(item => canAccessPage(item, auth)))
 const groups = computed(() => [...new Set(items.value.map(item => item.group))].filter(group => group !== '工作空间'))
 /** 分组名称与图标读取后端目录，路径只用于对应固定页面能力。 */

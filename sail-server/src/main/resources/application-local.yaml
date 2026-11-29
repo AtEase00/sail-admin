@@ -42,7 +42,6 @@ logging:
     sail.system.mapper: DEBUG
     sail.file.mapper: DEBUG
     sail.message.mapper: DEBUG
-    sail.pay.mapper: DEBUG
     # 消息任务与快照使用绑定参数 JDBC，仅输出 SQL 结构，不输出正文和人员参数。
     org.springframework.jdbc.core.JdbcTemplate: DEBUG
 mybatis-plus:

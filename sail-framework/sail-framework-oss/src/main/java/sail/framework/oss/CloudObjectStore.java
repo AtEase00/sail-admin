@@ -17,7 +17,7 @@ import java.io.*;
 import java.net.URI;
 import java.time.Duration;
 
-/** MinIO/S3 与阿里云 OSS 的真实客户端适配，不混用渠道认证参数。 */
+/** MinIO/S3 与阿里云 OSS 的真实客户端适配，不混用其他服务的认证参数。 */
 @Component
 public class CloudObjectStore implements ObjectStore {
     private S3Client minio(StorageSpec s) {

@@ -25,7 +25,7 @@ public class ListQuery {
     @Size(max = 255)
     private String remark;
 
-    /** 存储、支付渠道等固定类型的精确检索条件。 */
+    /** 存储等固定类型的精确检索条件。 */
     @Size(max = 32)
     private String type;
 

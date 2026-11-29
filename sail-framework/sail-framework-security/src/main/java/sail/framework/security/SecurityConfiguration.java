@@ -19,11 +19,11 @@ import java.util.List;
 public class SecurityConfiguration implements WebMvcConfigurer {
     @Override
     public void addInterceptors(InterceptorRegistry registry) {
-        // 仅登录与渠道通知允许匿名，其他业务接口统一要求登录。
+        // 仅登录接口允许匿名，其他业务接口统一要求登录。
         registry.addInterceptor(new SaInterceptor(handle -> StpUtil.checkLogin()))
                 .addPathPatterns("/api/**")
                 .excludePathPatterns(
-                        "/api/system/auth/login", "/api/pay/callback/**", "/api/file/public/**");
+                        "/api/system/auth/login", "/api/file/public/**");
     }
 
     @Bean

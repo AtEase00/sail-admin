@@ -56,16 +56,6 @@ export interface MessageRecord extends Row {
   createdAt: string
   senderId: number | null
 }
-export interface PayOrder extends Row {
-  businessNo: string
-  orderNo: string
-  subject: string
-  amount: number
-  status: 'PENDING' | 'PAID' | 'CLOSED' | 'REFUNDED'
-  qrCode: string | null
-  expiresAt: string
-  channelId: number
-}
 export interface StorageInfo extends Row {
   name: string
   type: string

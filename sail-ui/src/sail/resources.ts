@@ -81,7 +81,6 @@ function organization(title: string, endpoint: string, fields: Field[]): Resourc
   }
 }
 const cloud = (form: Record<string, unknown>) => form.type !== 'LOCAL'
-const wechat = (form: Record<string, unknown>) => form.type === 'WECHAT_NATIVE'
 export const resources: Record<string, Resource> = {
   users: {
     title: '用户管理',
@@ -347,124 +346,6 @@ export const resources: Record<string, Resource> = {
       { key: 'enabled', label: '启用', kind: 'boolean' },
     ],
   },
-  applications: {
-    title: '支付应用',
-    endpoint: '/pay/applications',
-    adminWrite: true,
-    fields: [name, { ...code, immutable: true }, enabled],
-    columns: [
-      column('id', '编号'),
-      column('name', '名称'),
-      column('code', '编码'),
-      { key: 'enabled', label: '启用', kind: 'boolean' },
-    ],
-  },
-  channels: {
-    title: '支付渠道',
-    endpoint: '/pay/channels',
-    adminWrite: true,
-    fields: [
-      name,
-      {
-        key: 'applicationId',
-        label: '业务应用',
-        type: 'select',
-        source: '/pay/applications',
-        required: true,
-      },
-      {
-        key: 'type',
-        label: '渠道类型',
-        type: 'select',
-        required: true,
-        initial: 'WECHAT_NATIVE',
-        options: [
-          { value: 'WECHAT_NATIVE', label: '微信 Native' },
-          { value: 'ALIPAY_PRECREATE', label: '支付宝当面付' },
-        ],
-      },
-      { key: 'appId', label: '渠道 App ID', required: true, max: 64 },
-      { key: 'merchantId', label: '微信商户号 / 支付宝 seller_id', required: true, max: 64 },
-      {
-        key: 'merchantSerial',
-        label: '微信商户证书序列号',
-        required: true,
-        visible: wechat,
-        max: 100,
-      },
-      {
-        key: 'publicKeyId',
-        label: '微信支付平台公钥 ID',
-        required: true,
-        visible: wechat,
-        max: 100,
-      },
-      {
-        key: 'privateKey',
-        label: '商户私钥 PEM',
-        type: 'textarea',
-        secret: true,
-        required: true,
-        max: 10000,
-      },
-      {
-        key: 'publicKey',
-        label: '支付平台公钥 PEM',
-        type: 'textarea',
-        secret: true,
-        required: true,
-        max: 10000,
-      },
-      {
-        key: 'apiV3Key',
-        label: '微信 APIv3 密钥（32 字节）',
-        type: 'password',
-        secret: true,
-        required: true,
-        visible: wechat,
-        max: 64,
-      },
-      { key: 'notifyBaseUrl', label: '公网 HTTPS 回调基础地址', required: true, max: 200 },
-      enabled,
-    ],
-    columns: [
-      column('id', '编号'),
-      column('name', '渠道'),
-      column('type', '类型'),
-      column('applicationId', '应用'),
-      column('appId', 'App ID'),
-      column('merchantId', '商户'),
-      { key: 'enabled', label: '启用', kind: 'boolean' },
-    ],
-  },
-  refunds: {
-    title: '退款记录',
-    endpoint: '/pay/refunds',
-    paged: true,
-    columns: [
-      column('id', '编号'),
-      column('orderId', '订单编号'),
-      column('refundNo', '退款单号'),
-      { key: 'amount', label: '退款金额（元）', kind: 'money' },
-      column('status', '状态'),
-      column('reason', '原因'),
-      column('lastError', '最近错误'),
-    ],
-  },
-  notifications: {
-    title: '支付业务通知',
-    endpoint: '/pay/notifications',
-    paged: true,
-    columns: [
-      column('id', '事件编号'),
-      column('businessNo', '业务订单'),
-      column('eventType', '事件'),
-      column('status', '状态'),
-      column('attempts', '调用次数'),
-      { key: 'nextAttemptAt', label: '下次投递', kind: 'date' },
-      column('lastError', '诊断'),
-    ],
-  },
 }
 /** 树形页面保持完整层级，不截断父子节点。 */
 resources.menus!.tree = true
@@ -476,7 +357,6 @@ resources.depts!.columns = [column('name', '部门名称'), column('id', '编号
 for (const [resource, key, dictionary] of [
   ['roles', 'dataScope', 'sys_data_scope'],
   ['storages', 'type', 'file_storage_type'],
-  ['refunds', 'status', 'pay_refund_status'],
   ['menus', 'type', 'sys_menu_type'],
 ]) {
   const field = resources[resource!]?.fields?.find(item => item.key === key)
@@ -494,19 +374,11 @@ export const stateLabels: Record<string, string> = {
   LOCAL: '本地磁盘',
   MINIO: 'MinIO',
   ALIYUN: '阿里云 OSS',
-  WECHAT_NATIVE: '微信扫码',
-  ALIPAY_PRECREATE: '支付宝扫码',
   CREATED: '待处理',
-  PRECREATED: '待支付',
-  PAID: '已支付',
-  CLOSED: '已关闭',
   FAILED: '失败',
   UNKNOWN: '待确认',
   PROCESSING: '处理中',
   SUCCESS: '成功',
-  REFUNDING: '退款中',
-  REFUNDED: '已退款',
-  PENDING: '待支付',
   WAITING: '待投递',
   DELIVERED: '已送达',
   DEAD: '已停止',
@@ -516,8 +388,6 @@ export const queryOptions: Record<string, { key: string, options: { value: strin
   users: { key: 'status', options: [{ value: '1', label: '启用' }, { value: '0', label: '停用' }] },
   audit: { key: 'success', options: [{ value: 'true', label: '成功' }, { value: 'false', label: '失败' }] },
   history: { key: 'readFlag', options: [{ value: 'false', label: '未读' }, { value: 'true', label: '已读' }] },
-  refunds: { key: 'status', options: ['PROCESSING', 'SUCCESS'].map(value => ({ value, label: stateLabels[value] ?? value })) },
-  notifications: { key: 'status', options: ['WAITING', 'DELIVERED'].map(value => ({ value, label: stateLabels[value] ?? value })) },
 }
 
 /** 格式化只处理明确的显示类型，空值统一显示未提供。 */
@@ -530,8 +400,6 @@ export function display(value: unknown, kind?: string): string {
     return value ? '是' : '否'
   if (kind === 'state')
     return value === 1 ? '启用' : '停用'
-  if (kind === 'money' && typeof value === 'number')
-    return (value / 100).toFixed(2)
   return stateLabels[String(value)] ?? String(value)
 }
 /** 识别受后端内置标记保护的目录记录。 */

@@ -11,7 +11,6 @@ const permissionGroups: Record<string, string> = {
   system: '系统管理',
   file: '文件管理',
   message: '消息管理',
-  pay: '支付管理',
   user: '用户管理',
   role: '角色管理',
   menu: '菜单管理',
@@ -28,8 +27,8 @@ function nodeLabel(row: Row): string {
     return String(row.name ?? row.label ?? row.id)
   const parts = row.permission.split(':')
   const operation = parts.pop()!
-  const actions: Record<string, string> = { query: '查询', write: '维护', upload: '上传文件', delete: '删除文件', manage: '管理', send: '发送消息', create: '创建订单', refund: '申请退款' }
-  const target = parts[0] === 'system' || parts[1] === 'template' ? permissionGroups[parts[1]!] : parts[0] === 'file' ? '文件' : parts[0] === 'pay' ? '支付订单' : '消息'
+  const actions: Record<string, string> = { query: '查询', write: '维护', upload: '上传文件', delete: '删除文件', manage: '管理', send: '发送消息' }
+  const target = parts[0] === 'system' || parts[1] === 'template' ? permissionGroups[parts[1]!] : parts[0] === 'file' ? '文件' : '消息'
   return ['query', 'write', 'manage'].includes(operation) ? `${actions[operation] ?? operation}${target ?? ''}` : actions[operation] ?? operation
 }
 /** 优先还原实际父子关系；旧版无父节点的按钮按真实权限前缀归类。 */
