@@ -5,6 +5,12 @@ description: Apply Sail Admin project development and verification constraints w
 
 # Sail Admin 开发规则
 
+## 数据库结构变更
+
+- 当前项目处于开发阶段且尚未上线。数据库结构或初始化数据发生变更时，直接更新 `sail-server/src/main/resources/db/base.sql`，始终保证该文件反映当前完整、最新的数据库基线。
+- 禁止新增或编写数据库迁移脚本、增量升级脚本及同类 SQL 脚本；不得把本应纳入最新基线的变更留给后续迁移执行。
+- 修改数据库相关代码时，同步核对并更新 `base.sql` 中对应的表、字段、索引、约束和必要的初始化数据，确保新建数据库可按该基线完整初始化。
+
 ## Markdown 文档约束
 
 - 除非用户明确要求创建或修改 Markdown 文档，否则不得新增、修改、恢复或生成 `.md` 文档；不要为了说明实现、配置、部署或验证过程而自行编写文档。
