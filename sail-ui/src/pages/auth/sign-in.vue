@@ -11,9 +11,6 @@ import LoginForm from './components/login-form.vue'
     </div>
     <main class="w-full max-w-lg rounded-xl border border-neutral-200 bg-white px-6 py-8 sm:px-10 sm:py-10">
       <LoginForm />
-      <p class="mt-7 text-center text-xs text-muted-foreground">
-        忘记密码？请联系系统管理员
-      </p>
     </main>
   </div>
 </template>

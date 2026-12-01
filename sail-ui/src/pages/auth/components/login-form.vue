@@ -1,14 +1,14 @@
 <script setup lang="ts">
-import { ArrowRight } from '@lucide/vue'
+import { ArrowLeft, ArrowRight } from '@lucide/vue'
 import { QRCode } from 'ant-design-vue'
-import { reactive, ref } from 'vue'
+import { nextTick, reactive, ref } from 'vue'
 import { useRoute } from 'vue-router'
 
 import type { LoginEnrollmentResult } from '@/services/types/sail'
 
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
+import { FloatingInput } from '@/components/ui/floating-input'
+import { InputOTP, InputOTPGroup, InputOTPSlot } from '@/components/ui/input-otp'
 import { useAuth } from '@/composables/use-auth'
 import { useMessageError } from '@/composables/use-message-error'
 import { ApiError } from '@/lib/api-client'
@@ -25,69 +25,115 @@ const form = reactive({ username: '', password: '' })
 const totpRequired = ref(false)
 const totpCode = ref('')
 const enrollment = ref<LoginEnrollmentResult | null>(null)
+const otpContainer = ref<HTMLElement>()
 const error = useMessageError()
-/** 放弃过期挑战后重新输入密码，由服务端签发新的限时绑定材料。 */
-function restartEnrollment() {
+/** 返回凭据步骤时丢弃当前验证码及首次绑定材料。 */
+function restartLogin() {
   enrollment.value = null
+  totpRequired.value = false
+  form.password = ''
   totpCode.value = ''
   error.value = ''
 }
+async function focusOtp() {
+  await nextTick()
+  otpContainer.value?.querySelector('input')?.focus()
+}
 /** 只提交明确输入的真实凭据，不预填通用密码。 */
 async function submit() {
+  if (loading.value || totpRequired.value || enrollment.value)
+    return
   error.value = ''
   try {
-    if (enrollment.value) {
-      await completeEnrollment(enrollment.value.enrollmentToken, totpCode.value)
-      enrollment.value = null
-      return
-    }
-    const result = await login({ ...form, ...(totpRequired.value ? { totpCode: totpCode.value } : {}) })
+    const result = await login({ ...form })
     if (result?.requiresTotpEnrollment) {
       enrollment.value = result
       form.password = ''
       totpRequired.value = false
       totpCode.value = ''
+      await focusOtp()
     }
   }
   catch (failure) {
     if (failure instanceof ApiError && failure.status === 428) {
       totpRequired.value = true
+      totpCode.value = ''
+      await focusOtp()
       return
     }
     error.value = errorMessage(failure, '登录失败')
+  }
+}
+/** 六位填满后只提交一次，错误时清空并回到首格。 */
+async function verifyCode(code: string) {
+  if (loading.value || !/^\d{6}$/.test(code) || (!totpRequired.value && !enrollment.value))
+    return
+  error.value = ''
+  try {
+    if (enrollment.value) {
+      await completeEnrollment(enrollment.value.enrollmentToken, code)
+      enrollment.value = null
+    }
+    else {
+      const result = await login({ ...form, totpCode: code })
+      // 管理员可能在两个步骤之间重置验证器，此时转入后端要求的绑定流程。
+      if (result?.requiresTotpEnrollment) {
+        enrollment.value = result
+        totpRequired.value = false
+        form.password = ''
+        totpCode.value = ''
+        await focusOtp()
+      }
+    }
+  }
+  catch (failure) {
+    error.value = errorMessage(failure, '认证失败')
+    totpCode.value = ''
+    await focusOtp()
   }
 }
 </script>
 
 <template>
   <section aria-labelledby="login-title" class="flex w-full flex-col gap-7">
-    <h1 id="login-title" class="text-2xl font-semibold">
-      登录
-    </h1>
-    <SailForm class="sail-form-vertical space-y-5" @submit.prevent="submit">
-      <div v-if="!enrollment" class="space-y-2">
-        <Label for="username">账号</Label>
-        <Input
-          id="username"
-          v-model="form.username"
-          class="h-11 bg-white dark:bg-white"
-          required
-          maxlength="64"
-          autocomplete="username"
-        />
+    <header class="space-y-3">
+      <div class="flex items-center gap-2.5">
+        <img src="/logo-dark.svg" alt="Sail" class="size-7 shrink-0 object-contain">
+        <p class="text-sm font-semibold tracking-wide">
+          Sail Admin
+        </p>
       </div>
-      <div v-if="!enrollment" class="space-y-2">
-        <Label for="password">密码</Label>
-        <Input
-          id="password"
-          v-model="form.password"
-          class="h-11 bg-white dark:bg-white"
-          required
-          type="password"
-          autocomplete="current-password"
-        />
-      </div>
-
+      <h1 id="login-title" class="text-2xl font-semibold">
+        {{ enrollment ? '绑定验证器' : totpRequired ? '验证器验证码' : '登录' }}
+      </h1>
+    </header>
+    <SailForm v-if="!totpRequired && !enrollment" class="sail-form-vertical space-y-6" @submit.prevent="submit">
+      <FloatingInput
+        id="username"
+        v-model="form.username"
+        label="账号"
+        name="username"
+        :disabled="loading"
+        required
+        maxlength="64"
+        autocomplete="username"
+      />
+      <FloatingInput
+        id="password"
+        v-model="form.password"
+        label="密码"
+        name="password"
+        :disabled="loading"
+        required
+        type="password"
+        autocomplete="current-password"
+      />
+      <Button class="group h-11 w-full gap-2" type="submit" :disabled="loading">
+        {{ loading ? '正在登录…' : '登录' }}
+        <ArrowRight v-if="!loading" aria-hidden="true" class="size-4 transition-transform duration-200 group-hover:translate-x-0.5 motion-reduce:transform-none motion-reduce:transition-none" />
+      </Button>
+    </SailForm>
+    <div v-else class="space-y-6" :aria-busy="loading">
       <div v-if="enrollment" class="space-y-3 rounded-lg border p-4">
         <p class="text-sm font-medium">
           首次登录需要绑定验证器
@@ -103,17 +149,52 @@ async function submit() {
           </div>
         </div>
       </div>
-      <div v-if="totpRequired || enrollment" class="space-y-2">
-        <Label for="totp-code">{{ enrollment ? '输入验证器中的六位验证码以完成绑定' : '验证器验证码' }}</Label>
-        <Input id="totp-code" v-model="totpCode" required pattern="[0-9]{6}" maxlength="6" inputmode="numeric" autocomplete="one-time-code" placeholder="六位验证码" />
+      <div ref="otpContainer">
+        <InputOTP
+          id="totp-code"
+          v-model="totpCode"
+          :maxlength="6"
+          :disabled="loading"
+          pattern="^[0-9]*$"
+          inputmode="numeric"
+          autocomplete="one-time-code"
+          aria-label="验证器六位验证码"
+          class="justify-center"
+          @complete="verifyCode"
+        >
+          <InputOTPGroup class="w-full justify-center gap-2 sm:gap-3">
+            <InputOTPSlot v-for="index in 6" :key="index" :index="index - 1" class="login-otp-slot" />
+          </InputOTPGroup>
+        </InputOTP>
+        <span class="sr-only" role="status">{{ loading ? '正在认证…' : '' }}</span>
       </div>
-      <Button v-if="enrollment" type="button" variant="outline" :disabled="loading" @click="restartEnrollment">
+      <Button type="button" variant="ghost" size="sm" class="gap-2 text-muted-foreground" :disabled="loading" @click="restartLogin">
+        <ArrowLeft aria-hidden="true" class="size-4" />
         返回登录
       </Button>
-      <Button class="group h-11 w-full gap-2" type="submit" :disabled="loading">
-        {{ loading ? (enrollment ? '正在绑定…' : '正在登录…') : enrollment ? '确认并绑定验证器' : '登录' }}
-        <ArrowRight v-if="!loading" aria-hidden="true" class="size-4 transition-transform duration-200 group-hover:translate-x-0.5 motion-reduce:transform-none motion-reduce:transition-none" />
-      </Button>
-    </SailForm>
+    </div>
+    <p v-if="!totpRequired && !enrollment" class="text-center text-xs text-muted-foreground">
+      忘记密码？请联系系统管理员
+    </p>
   </section>
 </template>
+
+<style scoped>
+.login-otp-slot {
+  flex: 1;
+  min-width: 0;
+  max-width: 48px;
+  width: 100%;
+  height: 52px;
+  border: 1px solid var(--control-border);
+  border-radius: 8px;
+  background: transparent;
+  font-size: 22px;
+  font-variant-numeric: tabular-nums;
+  box-shadow: none;
+}
+.login-otp-slot[data-active='true'] {
+  border: 2px solid var(--foreground);
+  box-shadow: none;
+}
+</style>

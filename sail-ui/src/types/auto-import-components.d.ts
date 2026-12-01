@@ -210,6 +210,7 @@ declare module 'vue' {
     UiFieldSeparator: typeof import('./../components/ui/field/FieldSeparator.vue')['default']
     UiFieldSet: typeof import('./../components/ui/field/FieldSet.vue')['default']
     UiFieldTitle: typeof import('./../components/ui/field/FieldTitle.vue')['default']
+    UiFloatingInput: typeof import('./../components/ui/floating-input/FloatingInput.vue')['default']
     UiFormControl: typeof import('./../components/ui/form/FormControl.vue')['default']
     UiFormDescription: typeof import('./../components/ui/form/FormDescription.vue')['default']
     UiFormItem: typeof import('./../components/ui/form/FormItem.vue')['default']

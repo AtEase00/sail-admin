@@ -542,7 +542,7 @@ input:is([type='checkbox'], [type='radio']) {
   display: none;
 }
 .sail-shell > [data-slot='sidebar-inset'] {
-  background-color: var(--workspace-background, #f7fbf8);
+  background-color: var(--workspace-background, #f7fafc);
 }
 .dark .sail-shell > [data-slot='sidebar-inset'] {
   background-color: var(--background);

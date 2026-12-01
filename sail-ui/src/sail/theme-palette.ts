@@ -36,6 +36,6 @@ export function createThemePalette(primary: string, dark: boolean): Record<strin
     '--sidebar-ring': primary,
     '--chart-1': primary,
     '--chart-2': mix(primary, dark ? 255 : 0, 0.3),
-    '--workspace-background': dark ? '#141414' : mix(primary, 255, 0.975),
+    '--workspace-background': dark ? '#141414' : '#f7fafc',
   }
 }
