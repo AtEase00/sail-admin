@@ -79,7 +79,7 @@ public class FileService {
 
     public PageResult<StoredFile> page(sail.common.core.ListQuery query) {
         // 分页及检索条件共用请求模型，权限范围仍由当前会话决定。
-        long page = query.getPage(), size = query.getSize();
+        int page = query.getPage(), size = query.getSize();
         String keyword = query.getKeyword();
         var range = query.createdRange();
         // 普通用户仅能枚举自己的文件，管理权限允许全局检索。

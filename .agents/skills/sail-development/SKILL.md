@@ -11,6 +11,11 @@ description: Apply Sail Admin project development and verification constraints w
 - 禁止新增或编写数据库迁移脚本、增量升级脚本及同类 SQL 脚本；不得把本应纳入最新基线的变更留给后续迁移执行。
 - 修改数据库相关代码时，同步核对并更新 `base.sql` 中对应的表、字段、索引、约束和必要的初始化数据，确保新建数据库可按该基线完整初始化。
 
+## 数值类型与 JSON 契约
+
+- 按字段语义和取值范围选择数值类型，不要把所有数值或整数统一声明为 Long：主键、关联编号、时间戳及可能超出 32 位范围的累计数使用 Long；有明确边界的小型计数、状态码、页码和每页条数使用 Integer/int。
+- 当前后端 Long/long 会以十进制字符串序列化给前端；前端类型必须与实际 Java 字段类型及 JSON 契约一致。分页总数使用 Long/string，页码与每页条数使用 Integer/int/number。
+
 ## Markdown 文档约束
 
 - 除非用户明确要求创建或修改 Markdown 文档，否则不得新增、修改、恢复或生成 `.md` 文档；不要为了说明实现、配置、部署或验证过程而自行编写文档。

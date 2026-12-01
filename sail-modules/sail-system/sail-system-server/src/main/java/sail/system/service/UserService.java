@@ -28,7 +28,7 @@ public class UserService {
 
     public PageResult<UserView> page(sail.common.core.ListQuery query) {
         // 分页及检索条件共用请求模型，权限范围仍由当前会话决定。
-        long page = query.getPage(), size = query.getSize();
+        int page = query.getPage(), size = query.getSize();
         String keyword = query.getKeyword();
         var range = query.createdRange();
         // 名称查询走参数绑定，分页上限在 Controller 与插件双重限制。

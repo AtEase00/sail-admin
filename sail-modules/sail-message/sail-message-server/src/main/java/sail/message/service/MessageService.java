@@ -160,7 +160,7 @@ public class MessageService {
 
     public PageResult<UserMessage> mine(sail.common.core.ListQuery query) {
         // 分页及检索条件共用请求模型，权限范围仍由当前会话决定。
-        long page = query.getPage(), size = query.getSize();
+        int page = query.getPage(), size = query.getSize();
         String keyword = query.getKeyword();
         var range = query.createdRange();
         // 接收人只能来自当前会话，不接收请求参数中的 userId。
@@ -217,7 +217,7 @@ public class MessageService {
 
     public PageResult<UserMessage> history(sail.common.core.ListQuery query) {
         // 分页及检索条件共用请求模型，权限范围仍由当前会话决定。
-        long page = query.getPage(), size = query.getSize();
+        int page = query.getPage(), size = query.getSize();
         String keyword = query.getKeyword();
         var range = query.createdRange();
         // 管理员发送记录按消息实例分页，不触碰个人已读状态。

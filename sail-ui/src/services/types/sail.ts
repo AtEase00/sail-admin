@@ -11,8 +11,8 @@ export type LongValue = string
 export type Identifier = LongValue
 export interface PageResult<T> {
   total: LongValue
-  page: LongValue
-  size: LongValue
+  page: number
+  size: number
   records: T[]
 }
 export interface UserInfo {

@@ -18,7 +18,7 @@ public class AuditService {
 
     public sail.common.core.PageResult<SysAudit> page(sail.common.core.ListQuery query) {
         // 分页及检索条件共用请求模型，权限范围仍由当前会话决定。
-        long page = query.getPage(), size = query.getSize();
+        int page = query.getPage(), size = query.getSize();
         String keyword = query.getKeyword();
         var range = query.createdRange();
         // 审计仅可检索，统一返回受控分页结构。

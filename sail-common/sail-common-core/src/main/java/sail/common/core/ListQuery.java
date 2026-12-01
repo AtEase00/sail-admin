@@ -31,12 +31,12 @@ public class ListQuery {
 
     /** 当前页，从第一页开始。 */
     @Min(1)
-    private long page = 1;
+    private int page = 1;
 
     /** 每页数量限制与分页插件一致。 */
     @Min(1)
     @Max(200)
-    private long size = 20;
+    private int size = 20;
 
     /** 文本搜索值始终通过参数绑定参与查询。 */
     @Size(max = 200)
