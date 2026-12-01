@@ -343,8 +343,15 @@ input[type='file']:not(:disabled)::file-selector-button {
   opacity: 1;
   cursor: not-allowed;
 }
-:where(input, textarea, select)[aria-invalid='true'] {
+:where(input, textarea, select, [data-slot='select-trigger'])[aria-invalid='true'] {
   border-color: var(--destructive);
+  box-shadow: none;
+}
+:where(input, textarea, select, [data-slot='select-trigger'])[aria-invalid='true']:is(
+    :focus,
+    :focus-visible,
+    [data-state='open']
+  ) {
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--destructive) 12%, transparent);
 }
 :where([data-slot='select-item'], [data-slot='combobox-item'], [role='option'])[data-highlighted] {

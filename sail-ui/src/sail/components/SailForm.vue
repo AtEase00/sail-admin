@@ -29,7 +29,8 @@ function showError(input: Field) {
     const anchor = control.closest('[data-password-input]') ?? control
     const field = anchor.closest('.sail-form-field') ?? anchor.parentElement
     field?.classList.add('sail-form-field')
-    anchor.after(message)
+    // 保持控件为原来的末尾元素，避免 space-y 因新增提示而增加字段高度。
+    anchor.before(message)
     feedback = { control, message }
     invalidFields.set(input, feedback)
     control.setAttribute('aria-describedby', [control.getAttribute('aria-describedby'), message.id].filter(Boolean).join(' '))
@@ -38,6 +39,7 @@ function showError(input: Field) {
   const state = input.validity
   const field = input as HTMLInputElement
   feedback.message.textContent = state.customError ? input.validationMessage : state.valueMissing ? '请填写或选择此项' : state.typeMismatch ? '格式不正确' : state.tooShort ? `至少 ${field.minLength} 个字符` : state.tooLong ? `最多 ${field.maxLength} 个字符` : state.rangeUnderflow ? `不能小于 ${field.min}` : state.rangeOverflow ? `不能大于 ${field.max}` : state.stepMismatch ? '请输入符合步长的数值' : '输入格式不正确'
+  feedback.message.title = feedback.message.textContent
 }
 
 /** 取消浏览器气泡，全部错误就地展示，一轮校验只聚焦第一个错误。 */
