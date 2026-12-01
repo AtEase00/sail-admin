@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 
+import type { Identifier } from '@/services/types/sail'
+
 import { useMessageError } from '@/composables/use-message-error'
 import { request } from '@/lib/api-client'
 import { demoEnvironment } from '@/lib/api-transport'
@@ -9,14 +11,14 @@ import { errorMessage } from '@/lib/message'
 import MessageDetail from './MessageDetail.vue'
 
 const open = ref(false)
-const current = ref<number>()
+const current = ref<Identifier>()
 const error = useMessageError()
-const shown = new Set<number>()
-const pendingReceipts = new Set<number>()
+const shown = new Set<Identifier>()
+const pendingReceipts = new Set<Identifier>()
 let loading = false
 let stopped = false
 /** 展示回执持久化失败时保留待重试集合，当前会话不反复打断用户。 */
-async function presented(id: number) {
+async function presented(id: Identifier) {
   if (shown.has(id))
     return
   shown.add(id)
@@ -46,7 +48,7 @@ async function refresh() {
     await acknowledge()
     if (open.value)
       return
-    const rows = await request<{ id: number }[]>('/messages/announcements')
+    const rows = await request<{ id: Identifier }[]>('/messages/announcements')
     if (stopped)
       return
     const next = rows.find(row => !shown.has(row.id))

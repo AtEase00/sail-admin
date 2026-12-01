@@ -4,7 +4,7 @@ import { computed, onActivated, onBeforeUnmount, onDeactivated, onMounted, ref, 
 import { useRoute, useRouter } from 'vue-router'
 
 import type { InboxMessage } from '@/sail/message-center'
-import type { PageResult } from '@/services/types/sail'
+import type { Identifier, PageResult } from '@/services/types/sail'
 
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -34,13 +34,13 @@ const rows = ref<InboxMessage[]>([])
 const total = ref(0)
 const page = ref(1)
 const size = ref(20)
-const selected = ref<number[]>([])
+const selected = ref<Identifier[]>([])
 const busy = ref(false)
 const writing = ref(false)
 const error = useMessageError()
 const showQuery = ref(true)
 const detailOpen = ref(false)
-const detailId = ref<number>()
+const detailId = ref<Identifier>()
 let revision = 0
 let active = true
 const folders = [{ key: 'all', label: '全部消息', icon: Inbox }, { key: 'unread', label: '未读消息', icon: Mail }, { key: 'important', label: '重要消息', icon: Star }, { key: 'archived', label: '已归档', icon: Archive }]
@@ -58,7 +58,7 @@ async function load() {
     if (current !== revision)
       return
     rows.value = result.records
-    total.value = result.total
+    total.value = Number(result.total)
     selected.value = []
   }
   catch (failure) {
@@ -86,11 +86,11 @@ function reset() {
   search()
 }
 /** 批量操作只保留用户明确选择的记录编号。 */
-function select(id: number, checked: boolean) {
+function select(id: Identifier, checked: boolean) {
   selected.value = checked ? [...new Set([...selected.value, id])] : selected.value.filter(value => value !== id)
 }
 /** 打开个人消息详情，由后端记录首次阅读时间。 */
-function openMessage(id: number) {
+function openMessage(id: Identifier) {
   detailId.value = id
   detailOpen.value = true
 }
@@ -114,8 +114,9 @@ async function change(action: 'read' | 'read-all' | 'archive') {
 }
 /** 提醒入口定位单条消息后移除一次性查询参数。 */
 function fromLink() {
-  if (route.path === '/messages' && Number(route.query.message) > 0) {
-    openMessage(Number(route.query.message))
+  const messageId = route.query.message
+  if (route.path === '/messages' && typeof messageId === 'string' && /^[1-9]\d*$/.test(messageId)) {
+    openMessage(messageId)
     void router.replace({ path: '/messages', query: {} })
   }
 }

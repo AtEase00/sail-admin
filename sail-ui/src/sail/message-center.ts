@@ -1,15 +1,17 @@
 import DOMPurify from 'dompurify'
 
+import type { Identifier, LongValue } from '@/services/types/sail'
+
 import { apiFetch, request } from '@/lib/api-client'
 import { createBrowserUuid } from '@/sail/browser-uuid'
 
 /** 接收范围只保存真实编号，最终收件人由后端解析。 */
-export interface MessageAudience { userIds: number[], deptIds: number[], roleIds: number[], excludedIds: number[], includeChildren: boolean, all: boolean }
-export interface MessagePerson { id: number, username: string, nickname: string, deptId: number | null, deptName: string | null }
-export interface AudienceOption { id: number, name: string, parentId: number | null }
+export interface MessageAudience { userIds: Identifier[], deptIds: Identifier[], roleIds: Identifier[], excludedIds: Identifier[], includeChildren: boolean, all: boolean }
+export interface MessagePerson { id: Identifier, username: string, nickname: string, deptId: Identifier | null, deptName: string | null }
+export interface AudienceOption { id: Identifier, name: string, parentId: Identifier | null }
 export interface AudienceOptions { departments: AudienceOption[], roles: AudienceOption[] }
-export interface MessageAttachment { fileId: number, name: string, contentType: string, fileSize: number }
-export interface MessageStatistics { total: number, delivered: number, pending: number, failed: number, skipped: number, readCount: number, confirmed: number }
+export interface MessageAttachment { fileId: Identifier, name: string, contentType: string, fileSize: LongValue }
+export interface MessageStatistics { total: LongValue, delivered: LongValue, pending: LongValue, failed: LongValue, skipped: LongValue, readCount: LongValue, confirmed: LongValue }
 export interface MessageDraft {
   requestKey: string
   version: number
@@ -24,13 +26,13 @@ export interface MessageDraft {
   expiresAt: string | null
   actionPath: string | null
   audience: MessageAudience
-  attachmentIds: number[]
+  attachmentIds: Identifier[]
   templateCode: string | null
 }
-export interface MessageTask extends MessageDraft { id: number, status: string, senderId: number, senderName: string | null, summary: string, createdAt: string, updatedAt: string, publishedAt: string | null, lastError: string | null, attachments: MessageAttachment[], statistics: MessageStatistics }
-export interface InboxMessage { id: number, taskId: number | null, title: string, content: string | null, summary: string | null, category: string | null, priority: string | null, senderName: string | null, readFlag: boolean, readAt: string | null, confirmedAt: string | null, archived: boolean, requireConfirmation: boolean, pinned: boolean, createdAt: string, expiresAt: string | null, taskStatus: string | null, actionPath: string | null, attachments?: MessageAttachment[] }
-export interface MessageReceipt { id: number, userId: number, username: string, nickname: string | null, deptName: string | null, status: string, errorMessage: string | null, deliveredAt: string | null, readAt: string | null, confirmedAt: string | null }
-export interface MessageTemplate { id: number, code: string, name: string, title: string, content: string, enabled: boolean, createdAt: string }
+export interface MessageTask extends MessageDraft { id: Identifier, status: string, senderId: Identifier, senderName: string | null, summary: string, createdAt: string, updatedAt: string, publishedAt: string | null, lastError: string | null, attachments: MessageAttachment[], statistics: MessageStatistics }
+export interface InboxMessage { id: Identifier, taskId: Identifier | null, title: string, content: string | null, summary: string | null, category: string | null, priority: string | null, senderName: string | null, readFlag: boolean, readAt: string | null, confirmedAt: string | null, archived: boolean, requireConfirmation: boolean, pinned: boolean, createdAt: string, expiresAt: string | null, taskStatus: string | null, actionPath: string | null, attachments?: MessageAttachment[] }
+export interface MessageReceipt { id: Identifier, userId: Identifier, username: string, nickname: string | null, deptName: string | null, status: string, errorMessage: string | null, deliveredAt: string | null, readAt: string | null, confirmedAt: string | null }
+export interface MessageTemplate { id: Identifier, code: string, name: string, title: string, content: string, enabled: boolean, createdAt: string }
 export interface MessageSettings { maxRecipients: number, scheduleDays: number, maxAttachments: number, recallMinutes: number, reminderEnabled: number }
 export interface AudiencePreview { count: number, fingerprint: string, version: number, sample: MessagePerson[] }
 
@@ -59,14 +61,14 @@ export function messageUnavailable(message: Pick<InboxMessage, 'expiresAt' | 'ta
   return message.taskStatus === 'WITHDRAWN' || (!!message.expiresAt && new Date(message.expiresAt.replace(' ', 'T')).getTime() <= Date.now())
 }
 /** 附件下载使用消息授权路径，接收人无需拥有发布者的文件权限。 */
-export async function messageAttachmentBlob(taskId: number, fileId: number): Promise<Blob> {
+export async function messageAttachmentBlob(taskId: Identifier, fileId: Identifier): Promise<Blob> {
   return apiFetch<Blob, 'blob'>(`/messages/tasks/${taskId}/attachments/${fileId}`, { responseType: 'blob', query: { inline: true } })
 }
 /** 上传保持私有，由文件模块执行类型、容量与归属校验。 */
 export async function uploadMessageAttachment(file: File): Promise<MessageAttachment> {
   const body = new FormData()
   body.append('file', file)
-  const uploaded = await request<{ id: number, originalName: string, contentType: string, size: number }>('/file/objects', 'POST', body)
+  const uploaded = await request<{ id: Identifier, originalName: string, contentType: string, size: LongValue }>('/file/objects', 'POST', body)
   return { fileId: uploaded.id, name: uploaded.originalName, contentType: uploaded.contentType, fileSize: uploaded.size }
 }
 /** Blob 仅在用户主动下载时创建，结束后释放浏览器对象地址。 */

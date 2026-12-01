@@ -7,6 +7,8 @@ import { EditorContent, useEditor } from '@tiptap/vue-3'
 import { Input as AInput, Modal } from 'ant-design-vue'
 import { computed, onBeforeUnmount, ref, useId, watch } from 'vue'
 
+import type { Identifier } from '@/services/types/sail'
+
 import { Button } from '@/components/ui/button'
 import FieldError from '@/sail/components/FieldError.vue'
 import { sanitizeMessageHtml } from '@/sail/message-center'
@@ -53,16 +55,16 @@ function applyLink() {
   linkOpen.value = false
 }
 /** 插图由发布页完成上传，编辑器只插入经过验证的附件引用。 */
-function insertImage(fileId: number, url: string, name: string) {
+function insertImage(fileId: Identifier, url: string, name: string) {
   editor.value?.chain().focus().insertContent({ type: 'image', attrs: { src: url, alt: name, fileId } }).run()
 }
 /** 删除附件时同步移除正文引用，避免发布时出现悬空图片。 */
-function removeImage(fileId: number) {
+function removeImage(fileId: Identifier) {
   if (!editor.value)
     return
   const transaction = editor.value.state.tr
   editor.value.state.doc.descendants((node, position) => {
-    if (node.type.name === 'image' && Number(node.attrs.fileId) === fileId) {
+    if (node.type.name === 'image' && String(node.attrs.fileId) === fileId) {
       const start = transaction.mapping.map(position)
       transaction.delete(start, start + node.nodeSize)
     }

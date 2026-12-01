@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onDeactivated, ref } from 'vue'
 
-import type { Row } from '@/services/types/sail'
+import type { Identifier, Row } from '@/services/types/sail'
 
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -24,7 +24,7 @@ const loaded = ref(false)
 const error = useMessageError()
 const keyword = ref('')
 const menus = ref<Row[]>([])
-const selected = ref<number[]>([])
+const selected = ref<Identifier[]>([])
 const tree = computed(() => filterTree(buildTree(menus.value, true), keyword.value))
 /** 一次加载全部真实菜单及当前角色授权，内置超级管理员明确显示全部权限。 */
 async function show() {
@@ -34,7 +34,7 @@ async function show() {
   error.value = ''
   keyword.value = ''
   try {
-    const [list, ids] = await Promise.all([request<Row[]>('/system/menus'), request<number[]>(`/system/roles/${props.row.id}/menus`)])
+    const [list, ids] = await Promise.all([request<Row[]>('/system/menus'), request<Identifier[]>(`/system/roles/${props.row.id}/menus`)])
     menus.value = list
     selected.value = props.row.builtIn ? list.map(item => item.id) : ids
     loaded.value = true
@@ -45,7 +45,7 @@ async function show() {
   finally { busy.value = false }
 }
 /** 分支联动只操作实际菜单编号，未展示的已分配编号不会被搜索丢弃。 */
-function toggle(ids: number[], checked: boolean) {
+function toggle(ids: Identifier[], checked: boolean) {
   selected.value = checked ? [...new Set([...selected.value, ...ids])] : selected.value.filter(id => !ids.includes(id))
 }
 /** 原子替换当前角色授权；保存后重新读取，确认回显与数据库一致。 */
@@ -56,7 +56,7 @@ async function save() {
   error.value = ''
   try {
     await request(`/system/roles/${props.row.id}/menus`, 'PUT', { ids: selected.value })
-    selected.value = await request<number[]>(`/system/roles/${props.row.id}/menus`)
+    selected.value = await request<Identifier[]>(`/system/roles/${props.row.id}/menus`)
     await auth.hydrate(true)
     feedback.success('角色菜单权限已保存')
     emit('changed')

@@ -79,7 +79,7 @@ async function load() {
       ...(appliedQuery.value.createdTo ? { createdTo: appliedQuery.value.createdTo } : {}),
     })
     rows.value = result.records
-    total.value = result.total
+    total.value = Number(result.total)
   }
   catch (failure) {
     error.value = errorMessage(failure, '加载失败')

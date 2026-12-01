@@ -5,7 +5,7 @@ import { computed, onDeactivated, onMounted, reactive, ref, watch } from 'vue'
 import type { QueryField } from '@/sail/list-models'
 import type { Field } from '@/sail/resources'
 import type { TreeItem } from '@/sail/tree'
-import type { PageResult, Row } from '@/services/types/sail'
+import type { Identifier, PageResult, Row } from '@/services/types/sail'
 
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -164,7 +164,7 @@ async function load() {
     else {
       const data = result as PageResult<Row>
       rows.value = data.records
-      total.value = data.total
+      total.value = Number(data.total)
     }
   }
   catch (failure) {
@@ -196,9 +196,9 @@ async function open(row: Row | null) {
         .filter(field => field.source)
         .map(async (field) => {
           const list = await request<Row[]>(field.source!)
-          const excluded = new Set<number>()
+          const excluded = new Set<Identifier>()
           if (row && field.key === 'parentId') {
-            const collect = (id: number) => {
+            const collect = (id: Identifier) => {
               excluded.add(id)
               list.filter(item => item.parentId === id && !excluded.has(item.id)).forEach(item => collect(item.id))
             }
@@ -429,7 +429,7 @@ function immutableField(field: Field) {
                 </Button>
                 <RolePermissions v-if="resource === 'roles' && auth.isAdmin" :row="entry.row" @changed="load" />
                 <ResourceActions :resource="resource" :row="entry.row" @changed="load" />
-                <Button v-if="canWrite && config.remove && !protectedRow(entry.row) && !(resource === 'users' && entry.row.id === 1)" size="sm" variant="ghost" class="text-destructive" :disabled="saving" @click="deleting = entry.row">
+                <Button v-if="canWrite && config.remove && !protectedRow(entry.row) && !(resource === 'users' && entry.row.id === '1')" size="sm" variant="ghost" class="text-destructive" :disabled="saving" @click="deleting = entry.row">
                   删除
                 </Button>
               </div>

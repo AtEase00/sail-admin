@@ -5,17 +5,21 @@ export interface ApiResult<T> {
   data: T
   traceId: string
 }
+/** 后端 Java Long 与 long 统一以十进制字符串传输，前端不得转成 number。 */
+export type LongValue = string
+/** 主键和关联编号沿用后端 Long 的字符串传输契约。 */
+export type Identifier = LongValue
 export interface PageResult<T> {
-  total: number
-  page: number
-  size: number
+  total: LongValue
+  page: LongValue
+  size: LongValue
   records: T[]
 }
 export interface UserInfo {
-  id: number
+  id: Identifier
   username: string
   nickname: string
-  deptId: number | null
+  deptId: Identifier | null
   status: number
 }
 export interface ProfileInfo {
@@ -24,8 +28,8 @@ export interface ProfileInfo {
   createdAt: string | null
 }
 export interface MenuInfo {
-  id: number
-  parentId: number | null
+  id: Identifier
+  parentId: Identifier | null
   name: string
   path: string | null
   permission: string | null
@@ -47,7 +51,7 @@ export interface LoginResult {
   requiresTotpEnrollment: false
   tokenName: string
   tokenValue: string
-  timeout: number
+  timeout: LongValue
 }
 export interface LoginEnrollmentResult {
   requiresTotpEnrollment: true
@@ -56,13 +60,13 @@ export interface LoginEnrollmentResult {
   otpauthUri: string
 }
 export type LoginOutcome = LoginResult | LoginEnrollmentResult
-export type Row = Record<string, unknown> & { id: number }
+export type Row = Record<string, unknown> & { id: Identifier }
 export interface MessageRecord extends Row {
   title: string
   content: string
   readFlag: boolean
   createdAt: string
-  senderId: number | null
+  senderId: Identifier | null
 }
 export interface StorageInfo extends Row {
   name: string

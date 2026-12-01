@@ -4,7 +4,7 @@ import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 
 import type { InboxMessage, MessageSettings } from '@/sail/message-center'
-import type { PageResult } from '@/services/types/sail'
+import type { Identifier, PageResult } from '@/services/types/sail'
 
 import { Button } from '@/components/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
@@ -44,7 +44,7 @@ async function load() {
   }
 }
 /** 关闭提醒浮层并跳转个人收件箱或指定详情。 */
-function visit(id?: number) {
+function visit(id?: Identifier) {
   open.value = false
   void router.push({ path: '/messages', query: id ? { message: id } : {} })
 }

@@ -4,7 +4,7 @@ import { Checkbox as ACheckbox, Input as AInput, Select as ASelect, Modal, TreeS
 import { computed, reactive, ref, watch } from 'vue'
 
 import type { AudienceOptions, MessageAudience, MessagePerson } from '@/sail/message-center'
-import type { PageResult } from '@/services/types/sail'
+import type { Identifier, PageResult } from '@/services/types/sail'
 
 import { Button } from '@/components/ui/button'
 import { useMessageError } from '@/composables/use-message-error'
@@ -18,7 +18,7 @@ import ListPagination from './ListPagination.vue'
 
 const props = defineProps<{ disabled?: boolean }>()
 const model = defineModel<MessageAudience>({ required: true })
-interface DepartmentNode { value: number, title: string, children: DepartmentNode[] }
+interface DepartmentNode { value: Identifier, title: string, children: DepartmentNode[] }
 const auth = useAuthStore()
 const open = ref(false)
 const target = ref<'userIds' | 'excludedIds'>('userIds')
@@ -27,20 +27,20 @@ const size = ref(10)
 const total = ref(0)
 const keyword = ref('')
 const applied = ref('')
-const dept = ref<number>()
+const dept = ref<Identifier>()
 const loading = ref(false)
 const initializing = ref(false)
 const error = useMessageError()
 const rows = ref<MessagePerson[]>([])
 const options = ref<AudienceOptions>({ departments: [], roles: [] })
-const people = reactive(new Map<number, MessagePerson>())
+const people = reactive(new Map<Identifier, MessagePerson>())
 const local = ref<MessageAudience>(cloneAudience(model.value))
 let revision = 0
 let openingVersion = 0
 const pageSelected = computed(() => rows.value.length > 0 && rows.value.every(person => local.value[target.value].includes(person.id)))
 const tree = computed(() => {
   // 部门树仅使用接口给出的真实父子关系，孤立节点以根节点保留。
-  const map = new Map<number, DepartmentNode>(options.value.departments.map(item => [item.id, { value: item.id, title: item.name, children: [] }]))
+  const map = new Map<Identifier, DepartmentNode>(options.value.departments.map(item => [item.id, { value: item.id, title: item.name, children: [] }]))
   const roots: DepartmentNode[] = []
   options.value.departments.forEach((item) => {
     const node = map.get(item.id)!
@@ -105,7 +105,7 @@ async function load() {
     if (current !== revision)
       return
     rows.value = result.records
-    total.value = result.total
+    total.value = Number(result.total)
     rows.value.forEach(person => people.set(person.id, person))
   }
   catch (failure) {
@@ -118,7 +118,7 @@ async function load() {
   }
 }
 /** 选择与排除分别维护；最终合并去重和人数由服务端确认。 */
-function select(id: number, checked: boolean) {
+function select(id: Identifier, checked: boolean) {
   if (checked) {
     // 指定和排除保持互斥，避免同一人员被同时选中又排除。
     const opposite = target.value === 'userIds' ? 'excludedIds' : 'userIds'

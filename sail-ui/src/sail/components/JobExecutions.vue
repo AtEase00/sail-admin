@@ -4,7 +4,7 @@ import { onActivated, onBeforeUnmount, onDeactivated, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 
 import type { JobExecution } from '@/sail/jobs'
-import type { PageResult } from '@/services/types/sail'
+import type { Identifier, PageResult } from '@/services/types/sail'
 
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -59,7 +59,7 @@ async function load(silent = false) {
     if (current !== revision)
       return
     rows.value = result.records
-    total.value = result.total
+    total.value = Number(result.total)
     error.value = ''
   }
   catch (failure) {
@@ -84,7 +84,7 @@ function reset() {
   createdTo.value = ''
   search()
 }
-async function show(id: number) {
+async function show(id: Identifier) {
   const current = ++detailRevision
   detailError.value = ''
   reason.value = ''

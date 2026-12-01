@@ -5,7 +5,7 @@ import { computed, onActivated, onBeforeUnmount, onDeactivated, onMounted, ref, 
 import { useRoute, useRouter } from 'vue-router'
 
 import type { MessageReceipt, MessageTask } from '@/sail/message-center'
-import type { PageResult } from '@/services/types/sail'
+import type { Identifier, PageResult } from '@/services/types/sail'
 
 import { Button } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
@@ -83,7 +83,7 @@ async function load() {
     if (current !== revision)
       return
     rows.value = result.records
-    total.value = result.total
+    total.value = Number(result.total)
   }
   catch (failure) {
     if (current === revision)
@@ -110,7 +110,7 @@ function reset() {
   search()
 }
 /** 发布详情与个人收件详情不同，不触发任何阅读回执。 */
-async function showDetail(id: number) {
+async function showDetail(id: Identifier) {
   detailOpen.value = true
   detailBusy.value = true
   detailError.value = ''
@@ -144,7 +144,7 @@ async function loadReceipts() {
     if (current !== receiptRevision)
       return
     receipts.value = result.records
-    receiptTotal.value = result.total
+    receiptTotal.value = Number(result.total)
   }
   catch (failure) {
     if (current === receiptRevision)
@@ -240,7 +240,7 @@ onBeforeUnmount(() => {
               <td v-for="column in visibleColumns" :key="column.key" :data-column="column.key" class="px-4 py-3">
                 <button v-if="column.key === 'title'" class="block max-w-64 truncate text-left text-primary hover:underline" @click="showDetail(row.id)">
                   {{ row.title || '未命名草稿' }}
-                </button><span v-else-if="['category', 'priority', 'status'].includes(column.key)" class="whitespace-nowrap" :class="{ 'text-destructive': column.key === 'status' && ['FAILED', 'PARTIAL_FAILED'].includes(row.status), 'text-primary': column.key === 'status' && row.status === 'SENT' }">{{ dictionaries.label(column.key === 'status' ? 'message_task_status' : `message_${column.key}`, row[column.key as 'category' | 'priority' | 'status']) }}</span><span v-else-if="column.key === 'delivery'" class="whitespace-nowrap">{{ row.statistics.delivered }} / {{ row.statistics.total }}<span v-if="row.statistics.failed" class="ml-1 text-xs text-destructive">失败 {{ row.statistics.failed }}</span></span><span v-else-if="column.key === 'reading'" class="whitespace-nowrap">{{ row.statistics.readCount }} / {{ row.requireConfirmation ? row.statistics.confirmed : '无需确认' }}</span><span v-else class="whitespace-nowrap text-muted-foreground">{{ row[column.key as 'senderName' | 'createdAt'] || '—' }}</span>
+                </button><span v-else-if="['category', 'priority', 'status'].includes(column.key)" class="whitespace-nowrap" :class="{ 'text-destructive': column.key === 'status' && ['FAILED', 'PARTIAL_FAILED'].includes(row.status), 'text-primary': column.key === 'status' && row.status === 'SENT' }">{{ dictionaries.label(column.key === 'status' ? 'message_task_status' : `message_${column.key}`, row[column.key as 'category' | 'priority' | 'status']) }}</span><span v-else-if="column.key === 'delivery'" class="whitespace-nowrap">{{ row.statistics.delivered }} / {{ row.statistics.total }}<span v-if="Number(row.statistics.failed) > 0" class="ml-1 text-xs text-destructive">失败 {{ row.statistics.failed }}</span></span><span v-else-if="column.key === 'reading'" class="whitespace-nowrap">{{ row.statistics.readCount }} / {{ row.requireConfirmation ? row.statistics.confirmed : '无需确认' }}</span><span v-else class="whitespace-nowrap text-muted-foreground">{{ row[column.key as 'senderName' | 'createdAt'] || '—' }}</span>
               </td><td data-column="actions" class="px-4 py-3">
                 <div class="flex items-center gap-2">
                   <Button size="sm" variant="link" class="h-7 px-0" @click="showDetail(row.id)">

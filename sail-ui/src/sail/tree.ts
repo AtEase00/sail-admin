@@ -1,4 +1,4 @@
-import type { Row } from '@/services/types/sail'
+import type { Identifier, Row } from '@/services/types/sail'
 
 /** 展示节点保留真实记录，分组节点只用于旧版扁平权限的模块归类，不提交虚拟编号。 */
 export interface TreeItem {
@@ -32,24 +32,24 @@ function nodeLabel(row: Row): string {
 }
 /** 优先还原实际父子关系；旧版无父节点的按钮按真实权限前缀归类。 */
 export function buildTree(rows: Row[], groupPermissions = false): TreeItem[] {
-  const nodes = new Map(rows.map(row => [row.id, { key: String(row.id), label: nodeLabel(row), row, children: [] } as TreeItem]))
+  const nodes = new Map(rows.map(row => [String(row.id), { key: String(row.id), label: nodeLabel(row), row, children: [] } as TreeItem]))
   const roots: TreeItem[] = []
   const groups = new Map<string, TreeItem>()
   for (const row of rows) {
-    const node = nodes.get(row.id)!
-    const visited = new Set<number>([row.id])
-    let parentId = row.parentId as number | null
+    const node = nodes.get(String(row.id))!
+    const visited = new Set<string>([String(row.id)])
+    let parentId = row.parentId as Identifier | null
     let cycle = false
-    while (parentId && nodes.has(parentId)) {
-      if (visited.has(parentId)) {
+    while (parentId && nodes.has(String(parentId))) {
+      if (visited.has(String(parentId))) {
         cycle = true
         break
       }
-      visited.add(parentId)
-      parentId = nodes.get(parentId)!.row!.parentId as number | null
+      visited.add(String(parentId))
+      parentId = nodes.get(String(parentId))!.row!.parentId as Identifier | null
     }
-    if (!cycle && row.parentId && nodes.has(Number(row.parentId))) {
-      nodes.get(Number(row.parentId))!.children.push(node)
+    if (!cycle && row.parentId && nodes.has(String(row.parentId))) {
+      nodes.get(String(row.parentId))!.children.push(node)
       continue
     }
     if (groupPermissions && row.type === 'BUTTON' && !row.parentId && typeof row.permission === 'string') {
@@ -74,7 +74,7 @@ export function buildTree(rows: Row[], groupPermissions = false): TreeItem[] {
   return roots
 }
 /** 获取分支内实际记录编号，用于父子联动勾选与半选状态。 */
-export function branchIds(node: TreeItem): number[] {
+export function branchIds(node: TreeItem): Identifier[] {
   return [...(node.row ? [node.row.id] : []), ...node.children.flatMap(branchIds)]
 }
 /** 过滤树时保留匹配节点的祖先和匹配分支，防止搜索结果失去上下文。 */

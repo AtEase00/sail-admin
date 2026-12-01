@@ -2,7 +2,7 @@
 import { MoreHorizontal } from '@lucide/vue'
 import { computed, onDeactivated, ref } from 'vue'
 
-import type { Row } from '@/services/types/sail'
+import type { Identifier, Row } from '@/services/types/sail'
 
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -35,7 +35,7 @@ const action = ref('')
 const choices = ref<Row[]>([])
 const choiceSearch = ref('')
 const filteredChoices = computed(() => choices.value.filter(choice => `${choice.name} ${choice.code ?? ''}`.toLowerCase().includes(choiceSearch.value.trim().toLowerCase())))
-const selected = ref<number[]>([])
+const selected = ref<Identifier[]>([])
 const password = ref('')
 const error = useMessageError()
 const busy = ref(false)
@@ -61,7 +61,7 @@ async function edit(kind: string, label: string) {
     }
     else if (kind !== 'password') {
       const [ids, list] = await Promise.all([
-        request<number[]>(`${endpoint.value}/${kind}`),
+        request<Identifier[]>(`${endpoint.value}/${kind}`),
         request<Row[]>(`/system/${kind}`),
       ])
       selected.value = ids
@@ -77,7 +77,7 @@ async function edit(kind: string, label: string) {
   }
 }
 /** 仅更新用户明确勾选的关联编号。 */
-function toggle(id: number, checked: boolean) {
+function toggle(id: Identifier, checked: boolean) {
   selected.value = checked
     ? [...new Set([...selected.value, id])]
     : selected.value.filter(item => item !== id)

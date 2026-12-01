@@ -2,6 +2,8 @@
 import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
+import type { Identifier } from '@/services/types/sail'
+
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import JobExecutions from '@/sail/components/JobExecutions.vue'
 import JobList from '@/sail/components/JobList.vue'
@@ -14,7 +16,7 @@ const activeTab = computed(() => auth.can('system:job:log:query') && (route.quer
 function selectTab(value: string | number) {
   void router.replace({ path: '/system/jobs', query: value === 'executions' ? { view: 'executions' } : {} })
 }
-function showRecords(jobId: number) {
+function showRecords(jobId: Identifier) {
   void router.replace({ path: '/system/jobs', query: { view: 'executions', jobId } })
 }
 </script>

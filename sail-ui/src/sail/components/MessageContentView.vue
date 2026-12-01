@@ -1,12 +1,14 @@
 <script setup lang="ts">
 import { nextTick, onBeforeUnmount, ref, watch } from 'vue'
 
+import type { Identifier } from '@/services/types/sail'
+
 import { useMessageError } from '@/composables/use-message-error'
 import { messageAttachmentBlob, sanitizeMessageHtml } from '@/sail/message-center'
 
 import ImagePreview from './ImagePreview.vue'
 
-const props = defineProps<{ content: string, taskId?: number | null }>()
+const props = defineProps<{ content: string, taskId?: Identifier | null }>()
 const host = ref<HTMLElement | null>(null)
 const error = useMessageError()
 const html = ref('')
@@ -25,8 +27,8 @@ async function render() {
     return
   const taskId = props.taskId
   await Promise.all(Array.from(host.value.querySelectorAll<HTMLImageElement>('img[data-file-id]')).map(async (image) => {
-    const id = Number(image.dataset.fileId)
-    if (!Number.isSafeInteger(id) || id <= 0) {
+    const id = image.dataset.fileId
+    if (!id || !/^[1-9]\d*$/.test(id)) {
       image.remove()
       return
     }

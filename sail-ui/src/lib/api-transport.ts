@@ -8,7 +8,7 @@ import type { ApiResult } from '@/services/types/sail'
 import { API_BASE_URL, API_TIMEOUT } from '@/constants/app-config'
 
 /** 公开协商结果只含公钥，AES 会话密钥仅保留到本次响应解密。 */
-export interface TransportConfig { enabled: boolean, ready: boolean, publicKey: string, algorithm: string, windowSeconds: number, serverTime: number, demo: boolean }
+export interface TransportConfig { enabled: boolean, ready: boolean, publicKey: string, algorithm: string, windowSeconds: number, serverTime: string, demo: boolean }
 interface EncryptionContext { key: CryptoKey, method: string, path: string, nonce: string }
 const requests = new WeakMap<object, EncryptionContext>()
 let pending: Promise<TransportConfig> | undefined

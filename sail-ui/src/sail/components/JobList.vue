@@ -4,7 +4,7 @@ import { Modal } from 'ant-design-vue'
 import { computed, onActivated, onBeforeUnmount, onDeactivated, reactive, ref, watch } from 'vue'
 
 import type { JobDefinition, JobHandler } from '@/sail/jobs'
-import type { PageResult } from '@/services/types/sail'
+import type { Identifier, LongValue, PageResult } from '@/services/types/sail'
 
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -23,7 +23,7 @@ import { canRunJob, jobDefaults, jobPayload, jobStates, jobTime } from '@/sail/j
 import { useListView } from '@/sail/use-list-view'
 import { useAuthStore } from '@/stores/auth'
 
-const emit = defineEmits<{ records: [jobId: number] }>()
+const emit = defineEmits<{ records: [jobId: Identifier] }>()
 const auth = useAuthStore()
 const statuses = ['ENABLED', 'PAUSED', 'ARCHIVED'].map(value => ({ value, label: jobStates[value]! }))
 const columns = [{ key: 'name', label: '任务 / 分组' }, { key: 'handler', label: '处理器' }, { key: 'schedule', label: '调度规则' }, { key: 'status', label: '状态' }, { key: 'sync', label: '调度同步' }, { key: 'nextFireAt', label: '下次执行' }, { key: 'lastStartedAt', label: '上次执行' }, { key: 'lastStatus', label: '最近结果' }]
@@ -40,10 +40,10 @@ const error = useMessageError()
 const busy = ref(false)
 const writing = ref(false)
 const editOpen = ref(false)
-const editing = ref<number>()
+const editing = ref<Identifier>()
 const form = reactive(jobDefaults())
 const formError = useMessageError()
-const preview = ref<number[]>([])
+const preview = ref<LongValue[]>([])
 const previewBusy = ref(false)
 const selectedHandler = computed(() => handlers.value.find(handler => handler.code === form.handler))
 let poll: ReturnType<typeof setInterval> | undefined
@@ -59,7 +59,7 @@ async function load(silent = false) {
     if (current !== revision)
       return
     rows.value = result.records
-    total.value = result.total
+    total.value = Number(result.total)
     error.value = ''
   }
   catch (failure) {
@@ -103,7 +103,7 @@ async function previewSchedule() {
   previewBusy.value = true
   formError.value = ''
   try {
-    const dates = await request<number[]>('/system/jobs/preview', 'POST', jobPayload(form) as unknown as Record<string, unknown>)
+    const dates = await request<string[]>('/system/jobs/preview', 'POST', jobPayload(form) as unknown as Record<string, unknown>)
     if (current === previewRevision)
       preview.value = dates
   }

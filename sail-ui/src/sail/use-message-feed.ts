@@ -1,5 +1,7 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 
+import type { LongValue } from '@/services/types/sail'
+
 import { request } from '@/lib/api-client'
 import { demoEnvironment } from '@/lib/api-transport'
 import { readToken } from '@/lib/session-token'
@@ -27,9 +29,9 @@ export function useMessageFeed() {
     const token = readToken()
     refreshing = true
     try {
-      const count = await request<number>('/messages/unread-count')
+      const count = await request<LongValue>('/messages/unread-count')
       if (!stopped && token === readToken()) {
-        unread.value = count
+        unread.value = Number(count)
         readFailed.value = false
         window.dispatchEvent(new Event('sail:message-feed-check'))
       }

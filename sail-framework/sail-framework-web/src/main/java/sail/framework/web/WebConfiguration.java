@@ -36,15 +36,17 @@ public class WebConfiguration {
         return registration;
     }
 
-    /** 全局统一业务时间格式，保持 Java 时间类型及数据库精度不变。 */
+    /** 统一长整型字符串与业务时间格式，避免跨语言精度丢失。 */
     @Bean
-    public JsonMapperBuilderCustomizer businessDateTime() {
-        return builder ->
-                builder.addModule(
-                        new SimpleModule("sail-business-time")
-                                .addSerializer(
-                                        LocalDateTime.class,
-                                        new LocalDateTimeSerializer(
-                                                RequestLogConstants.DATE_TIME)));
+    public JsonMapperBuilderCustomizer businessJson() {
+        return builder -> {
+            var module = new SimpleModule("sail-business-json");
+            module.addSerializer(Long.class, new LongAsStringSerializer());
+            module.addSerializer(Long.TYPE, new LongAsStringSerializer());
+            module.addSerializer(
+                    LocalDateTime.class,
+                    new LocalDateTimeSerializer(RequestLogConstants.DATE_TIME));
+            builder.addModule(module);
+        };
     }
 }

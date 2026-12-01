@@ -5,6 +5,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 
 import type { PreviewFile } from '@/sail/file-preview'
 import type { InboxMessage } from '@/sail/message-center'
+import type { Identifier } from '@/services/types/sail'
 
 import { Button } from '@/components/ui/button'
 import { useMessageError } from '@/composables/use-message-error'
@@ -17,8 +18,8 @@ import FileAttachment from './FileAttachment.vue'
 import FilePreview from './FilePreview.vue'
 import MessageContentView from './MessageContentView.vue'
 
-const props = withDefaults(defineProps<{ id?: number, presentation?: 'drawer' | 'popup' }>(), { presentation: 'drawer' })
-const emit = defineEmits<{ changed: [], presented: [id: number] }>()
+const props = withDefaults(defineProps<{ id?: Identifier, presentation?: 'drawer' | 'popup' }>(), { presentation: 'drawer' })
+const emit = defineEmits<{ changed: [], presented: [id: Identifier] }>()
 const preview = ref<PreviewFile>()
 const open = defineModel<boolean>('open', { default: false })
 const dictionaries = useDictionaryStore()
@@ -126,7 +127,7 @@ onBeforeUnmount(() => {
           <h3 class="mb-3 text-sm font-medium">
             附件（{{ message.attachments.length }}）
           </h3><div class="grid gap-2">
-            <FileAttachment v-for="file in message.attachments" :key="file.fileId" :file="{ id: file.fileId, taskId: message.taskId, name: file.name, contentType: file.contentType, size: file.fileSize }" downloadable @preview="preview = $event" />
+            <FileAttachment v-for="file in message.attachments" :key="file.fileId" :file="{ id: file.fileId, taskId: message.taskId, name: file.name, contentType: file.contentType, size: Number(file.fileSize) }" downloadable @preview="preview = $event" />
           </div>
         </section><div v-if="message.actionPath" class="border-t pt-5">
           <Button as-child variant="outline">

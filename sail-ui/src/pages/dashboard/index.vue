@@ -3,7 +3,7 @@ import { ArrowUpRight, Bell, CalendarDays, RefreshCw, Users } from '@lucide/vue'
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
 
-import type { MessageRecord, PageResult } from '@/services/types/sail'
+import type { LongValue, MessageRecord, PageResult } from '@/services/types/sail'
 import type { AuditOverview, OnlineOverview } from '@/services/types/workbench'
 
 import { Badge } from '@/components/ui/badge'
@@ -35,7 +35,7 @@ const onlineError = useMessageError()
 const today = new Intl.DateTimeFormat('zh-CN', { year: 'numeric', month: 'long', day: 'numeric', weekday: 'long' }).format(new Date())
 const canAudit = computed(() => auth.can('system:audit:query'))
 const shortcuts = computed(() => navigation.filter(item => ['/system/users', '/system/roles', '/files', '/messages/history', '/system/audit'].includes(item.path) && canAccessPage(item, auth)))
-const totals = computed(() => audit.value?.days.reduce((sum, day) => ({ success: sum.success + day.success, failed: sum.failed + day.failed }), { success: 0, failed: 0 }))
+const totals = computed(() => audit.value?.days.reduce((sum, day) => ({ success: sum.success + Number(day.success), failed: sum.failed + Number(day.failed) }), { success: 0, failed: 0 }))
 const todayActivity = computed(() => audit.value?.days.at(-1))
 const successRate = computed(() => {
   const sum = totals.value
@@ -43,8 +43,8 @@ const successRate = computed(() => {
     return null
   return (sum.success / (sum.success + sum.failed) * 100).toFixed(1)
 })
-const peak = computed(() => Math.max(1, ...audit.value?.days.map(day => day.success + day.failed) ?? []))
-const actionPeak = computed(() => Math.max(1, ...audit.value?.actions.map(item => item.count) ?? []))
+const peak = computed(() => Math.max(1, ...audit.value?.days.map(day => Number(day.success) + Number(day.failed)) ?? []))
+const actionPeak = computed(() => Math.max(1, ...audit.value?.actions.map(item => Number(item.count)) ?? []))
 
 /** 区域各自展示读取结果；请求失败不伪装成零值，刷新时清除过期数据。 */
 async function load() {
@@ -55,7 +55,7 @@ async function load() {
   tasks.push((async () => {
     unreadError.value = ''
     try {
-      unread.value = await request<number>('/messages/unread-count')
+      unread.value = Number(await request<LongValue>('/messages/unread-count'))
     }
     catch (failure) {
       unread.value = null
@@ -206,9 +206,9 @@ onBeforeUnmount(() => {
                   <div v-for="n in 4" :key="n" class="border-t border-dashed border-border/60" />
                 </div>
                 <div v-for="day in audit.days" :key="day.date" class="relative flex min-w-0 flex-col items-center justify-end" :title="`${day.date}：成功 ${day.success} 次，失败 ${day.failed} 次`" :aria-label="`${day.date}：成功 ${day.success} 次，失败 ${day.failed} 次`">
-                  <span class="mb-1.5 text-xs tabular-nums text-muted-foreground">{{ day.success + day.failed }}</span>
-                  <div class="flex w-full max-w-10 flex-col overflow-hidden rounded-t-sm" :style="{ height: `${(day.success + day.failed) / peak * 148}px` }">
-                    <div class="bg-destructive" :style="{ flexGrow: day.failed }" /><div class="bg-primary" :style="{ flexGrow: day.success }" />
+                  <span class="mb-1.5 text-xs tabular-nums text-muted-foreground">{{ Number(day.success) + Number(day.failed) }}</span>
+                  <div class="flex w-full max-w-10 flex-col overflow-hidden rounded-t-sm" :style="{ height: `${(Number(day.success) + Number(day.failed)) / peak * 148}px` }">
+                    <div class="bg-destructive" :style="{ flexGrow: Number(day.failed) }" /><div class="bg-primary" :style="{ flexGrow: Number(day.success) }" />
                   </div>
                 </div>
               </div>
@@ -225,7 +225,7 @@ onBeforeUnmount(() => {
                   <div class="mb-1.5 flex items-center justify-between gap-2 text-xs">
                     <span class="truncate">{{ item.action }}</span><span class="shrink-0 tabular-nums text-muted-foreground">{{ item.count }} 次</span>
                   </div><div class="h-1 overflow-hidden rounded-full bg-muted">
-                    <div class="h-full rounded-full bg-primary/65" :style="{ width: `${item.count / actionPeak * 100}%` }" />
+                    <div class="h-full rounded-full bg-primary/65" :style="{ width: `${Number(item.count) / actionPeak * 100}%` }" />
                   </div>
                 </div>
               </div>

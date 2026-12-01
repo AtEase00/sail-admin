@@ -1,6 +1,6 @@
 import { ofetch } from 'ofetch'
 
-import type { ApiResult } from '@/services/types/sail'
+import type { ApiResult, Identifier } from '@/services/types/sail'
 
 import { API_BASE_URL, API_TIMEOUT } from '@/constants/app-config'
 import { decryptResponse, encryptRequest } from '@/lib/api-transport'
@@ -78,7 +78,7 @@ export async function request<T>(
   }
 }
 /** 下载先鉴权取得 Blob，不将令牌放入下载 URL。 */
-export async function downloadFile(id: number, name: string) {
+export async function downloadFile(id: Identifier, name: string) {
   const blob = await apiFetch<Blob, 'blob'>(`/file/objects/${id}/download`, { responseType: 'blob' })
   const url = URL.createObjectURL(blob)
   const anchor = document.createElement('a')

@@ -2,12 +2,13 @@
 import { computed } from 'vue'
 
 import type { TreeItem } from '@/sail/tree'
+import type { Identifier } from '@/services/types/sail'
 
 import { Checkbox } from '@/components/ui/checkbox'
 import { branchIds } from '@/sail/tree'
 
-const props = defineProps<{ node: TreeItem, selected: number[], disabled: boolean }>()
-const emit = defineEmits<{ toggle: [ids: number[], checked: boolean] }>()
+const props = defineProps<{ node: TreeItem, selected: Identifier[], disabled: boolean }>()
+const emit = defineEmits<{ toggle: [ids: Identifier[], checked: boolean] }>()
 const ids = computed(() => branchIds(props.node))
 const state = computed(() => {
   const count = ids.value.filter(id => props.selected.includes(id)).length

@@ -2,6 +2,8 @@
 import { BookOpen, Pencil, Plus, Search, Trash2 } from '@lucide/vue'
 import { onMounted, reactive, ref } from 'vue'
 
+import type { Identifier } from '@/services/types/sail'
+
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
@@ -16,7 +18,7 @@ import ResourcePage from '@/sail/components/ResourcePage.vue'
 import SailForm from '@/sail/components/SailForm.vue'
 import { useAuthStore } from '@/stores/auth'
 
-interface DictionaryType { id: number, name: string, code: string, status: number, builtIn: boolean, remark: string }
+interface DictionaryType { id: Identifier, name: string, code: string, status: number, builtIn: boolean, remark: string }
 const auth = useAuthStore()
 const types = ref<DictionaryType[]>([])
 const selected = ref<DictionaryType | null>(null)
@@ -56,7 +58,7 @@ async function save() {
   saving.value = true
   formError.value = ''
   try {
-    const id = await request<number>(`/system/dictionaries/types${edited.value ? `/${edited.value.id}` : ''}`, edited.value ? 'PUT' : 'POST', { ...form })
+    const id = await request<Identifier>(`/system/dictionaries/types${edited.value ? `/${edited.value.id}` : ''}`, edited.value ? 'PUT' : 'POST', { ...form })
     editor.value = false
     await load()
     selected.value = types.value.find(item => item.id === id) ?? null

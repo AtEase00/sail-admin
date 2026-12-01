@@ -1,9 +1,11 @@
 import DOMPurify from 'dompurify'
 
+import type { Identifier } from '@/services/types/sail'
+
 import { apiFetch, request } from '@/lib/api-client'
 
 /** 本地待上传文件和已保存文件共用预览契约，消息附件保留任务授权上下文。 */
-export interface PreviewFile { id?: number, taskId?: number | null, name: string, contentType?: string, size?: number, local?: File }
+export interface PreviewFile { id?: Identifier, taskId?: Identifier | null, name: string, contentType?: string, size?: number, local?: File }
 export type PreviewKind = 'image' | 'pdf' | 'word' | 'sheet' | 'office-text' | 'markdown' | 'text' | 'audio' | 'video' | 'unsupported'
 export const FILE_ACCEPT = '.png,.jpg,.jpeg,.gif,.bmp,.webp,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.md,.markdown,.txt,.csv,.json,.log,.zip,.mp3,.wav,.ogg,.mp4,.webm'
 /** 根据文件本身的扩展名选择对应阅读器，不把其他格式冒充 PDF 或图片。 */

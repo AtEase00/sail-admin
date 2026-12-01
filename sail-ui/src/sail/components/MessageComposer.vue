@@ -7,6 +7,7 @@ import { onBeforeRouteLeave, onBeforeRouteUpdate, useRoute, useRouter } from 'vu
 
 import type { PreviewFile } from '@/sail/file-preview'
 import type { AudiencePreview, MessageAttachment, MessageDraft, MessageSettings, MessageTask, MessageTemplate } from '@/sail/message-center'
+import type { Identifier } from '@/services/types/sail'
 
 import { Button } from '@/components/ui/button'
 import { useMessageError } from '@/composables/use-message-error'
@@ -30,11 +31,11 @@ const router = useRouter()
 const auth = useAuthStore()
 const dictionaries = useDictionaryStore()
 const draft = reactive<MessageDraft>(newMessageDraft())
-const taskId = ref<number>()
+const taskId = ref<Identifier>()
 const attachmentPreview = ref<PreviewFile>()
 const attachments = ref<MessageAttachment[]>([])
 const templates = ref<MessageTemplate[]>([])
-const selectedTemplate = ref<number>()
+const selectedTemplate = ref<Identifier>()
 const templateOpen = ref(false)
 const variables = reactive<Record<string, string>>({})
 const settings = ref<MessageSettings>()
@@ -88,8 +89,10 @@ async function loadDraft() {
     baseline.value = JSON.stringify(draft)
     submitted = false
   }
-  const id = Number(route.query.draft || route.query.copy)
-  if (!id || (id === taskId.value && !route.query.copy))
+  const draftQuery = route.query.draft
+  const copyQuery = route.query.copy
+  const id = (Array.isArray(draftQuery) ? draftQuery[0] : draftQuery) ?? (Array.isArray(copyQuery) ? copyQuery[0] : copyQuery)
+  if (!id || !/^[1-9]\d*$/.test(id) || (id === taskId.value && !copyQuery))
     return
   const current = ++loadingVersion
   busy.value = true
@@ -242,7 +245,7 @@ async function upload(event: Event, image: boolean) {
   }
 }
 /** 移除文件时同步清理正文图片引用及待保存附件编号。 */
-function removeAttachment(fileId: number) {
+function removeAttachment(fileId: Identifier) {
   editor.value?.removeImage(fileId)
   attachments.value = attachments.value.filter(file => file.fileId !== fileId)
   draft.attachmentIds = attachments.value.map(file => file.fileId)
@@ -339,7 +342,7 @@ onBeforeUnmount(() => {
               </div><p v-if="!auth.can('file:upload')" class="text-xs text-muted-foreground">
                 当前账号未分配文件上传权限。
               </p><input ref="fileInput" type="file" class="hidden" multiple :accept="FILE_ACCEPT" aria-label="选择消息附件" @change="upload($event, false)"><input ref="imageInput" type="file" class="hidden" multiple accept="image/png,image/jpeg,image/webp,image/gif" aria-label="选择正文图片" @change="upload($event, true)"><div v-if="attachments.length" class="grid gap-2 sm:grid-cols-2">
-                <FileAttachment v-for="file in attachments" :key="file.fileId" :file="{ id: file.fileId, name: file.name, contentType: file.contentType, size: file.fileSize }" removable :disabled="busy || uploading" @preview="attachmentPreview = $event" @remove="removeAttachment(file.fileId)" />
+                <FileAttachment v-for="file in attachments" :key="file.fileId" :file="{ id: file.fileId, name: file.name, contentType: file.contentType, size: Number(file.fileSize) }" removable :disabled="busy || uploading" @preview="attachmentPreview = $event" @remove="removeAttachment(file.fileId)" />
               </div>
             </div>
           </div>

@@ -1,13 +1,15 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
 
+import type { Identifier } from '@/services/types/sail'
+
 import { useMessageError } from '@/composables/use-message-error'
 import { request } from '@/lib/api-client'
 import { errorMessage } from '@/lib/message'
 
 /** 字典仅负责展示元数据，真实业务状态仍由后端接口校验。 */
 export interface DictionaryOption {
-  id: number
+  id: Identifier
   label: string
   value: string
   color: 'default' | 'success' | 'warning' | 'error' | 'processing'

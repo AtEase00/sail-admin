@@ -4,7 +4,7 @@ import { Input as AInput, Switch as ASwitch, Modal } from 'ant-design-vue'
 import { computed, onMounted, reactive, ref } from 'vue'
 
 import type { MessageTemplate } from '@/sail/message-center'
-import type { PageResult } from '@/services/types/sail'
+import type { Identifier, PageResult } from '@/services/types/sail'
 
 import { Button } from '@/components/ui/button'
 import { useMessageError } from '@/composables/use-message-error'
@@ -39,7 +39,7 @@ const saving = ref(false)
 const error = useMessageError()
 const formError = useMessageError()
 const editOpen = ref(false)
-const editing = ref<number>()
+const editing = ref<Identifier>()
 const form = reactive({ code: '', name: '', title: '', content: '', enabled: true })
 const validationAttempted = ref(false)
 // 字段规则只负责提供文案，显示与无障碍反馈交给公共组件。
@@ -66,7 +66,7 @@ async function load() {
     if (current !== revision)
       return
     rows.value = result.records
-    total.value = result.total
+    total.value = Number(result.total)
   }
   catch (failure) {
     if (current === revision)
