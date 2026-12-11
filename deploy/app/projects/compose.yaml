@@ -1,21 +1,20 @@
 services:
-  mysql:
-    image: mysql:8.4
+  postgres:
+    image: postgres:17-alpine
     restart: unless-stopped
     environment:
       TZ: Asia/Shanghai
-      MYSQL_DATABASE: sail_admin
-      MYSQL_USER: sailadmin
-      MYSQL_PASSWORD_FILE: /run/secrets/mysql_app_password
-      MYSQL_ROOT_PASSWORD_FILE: /run/secrets/mysql_root_password
+      POSTGRES_DB: sail_admin
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD_FILE: /run/secrets/postgres_root_password
     secrets:
-      - mysql_app_password
-      - mysql_root_password
+      - postgres_app_password
+      - postgres_root_password
     volumes:
-      - /app/volumes/mysql/data:/var/lib/mysql
-      - /app/projects/mysql/conf.d/sailadmin.cnf:/etc/mysql/conf.d/sailadmin.cnf:ro
+      - /app/volumes/postgres/data:/var/lib/postgresql/data
+      - /app/projects/postgres/init/01-create-app-role.sh:/docker-entrypoint-initdb.d/01-create-app-role.sh:ro
     healthcheck:
-      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 --silent"]
+      test: ["CMD-SHELL", "pg_isready -U postgres -d sail_admin -h /var/run/postgresql"]
       interval: 10s
       timeout: 5s
       retries: 12
@@ -54,7 +53,7 @@ services:
       SPRING_CONFIG_ADDITIONAL_LOCATION: file:/etc/sailadmin/
       JAVA_TOOL_OPTIONS: -Duser.timezone=Asia/Shanghai -XX:MaxRAMPercentage=75
     secrets:
-      - source: mysql_app_password
+      - source: postgres_app_password
         target: spring.datasource.password
       - source: redis_password
         target: spring.data.redis.password
@@ -67,7 +66,7 @@ services:
       - /app/volumes/sailadmin/storage:/data/storage
       - /app/logs/sailadmin:/var/log/sailadmin
     depends_on:
-      mysql:
+      postgres:
         condition: service_healthy
       redis:
         condition: service_healthy
@@ -96,10 +95,10 @@ services:
       - edge
 
 secrets:
-  mysql_app_password:
-    file: /app/projects/mysql/secrets/app_password
-  mysql_root_password:
-    file: /app/projects/mysql/secrets/root_password
+  postgres_app_password:
+    file: /app/projects/postgres/secrets/app_password
+  postgres_root_password:
+    file: /app/projects/postgres/secrets/root_password
   redis_password:
     file: /app/projects/redis/secrets/password
   sail_master_key:

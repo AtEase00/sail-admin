@@ -19,7 +19,8 @@ public class MybatisConfiguration {
     public MybatisPlusInterceptor mybatisPlusInterceptor() {
         // 分页限制在数据库层生效，禁止无条件批量更新或删除。
         var plugin = new MybatisPlusInterceptor();
-        var page = new PaginationInnerInterceptor(DbType.MYSQL);
+        // 分页拦截器使用项目唯一支持的 PostgreSQL 方言。
+        var page = new PaginationInnerInterceptor(DbType.POSTGRE_SQL);
         page.setMaxLimit(200L);
         plugin.addInnerInterceptor(page);
         plugin.addInnerInterceptor(new BlockAttackInnerInterceptor());

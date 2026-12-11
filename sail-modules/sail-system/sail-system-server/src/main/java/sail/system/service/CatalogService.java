@@ -274,7 +274,9 @@ public class CatalogService {
                 q ->
                         q.like("config_key", query.getKeyword())
                                 .or()
-                                .apply("CAST(config_value AS CHAR) LIKE {0}", "%" + query.getKeyword() + "%")
+                                .apply(
+                                        "CAST(config_value AS TEXT) LIKE {0}",
+                                        "%" + query.getKeyword() + "%")
                                 .or()
                                 .like("description", query.getKeyword()));
         return configs.selectList(wrapper.orderByAsc("id"));

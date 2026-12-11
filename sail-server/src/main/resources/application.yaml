@@ -19,7 +19,10 @@ spring:
       org.quartz.threadPool.threadCount: 4
   sql:
     init:
-      mode: never # base.sql 由操作者手工导入，应用不自动建表。
+      mode: never # 数据库结构由 Liquibase 管理，不使用 Spring SQL 初始化。
+  liquibase:
+    change-log: classpath:db/changelog/db.changelog-master.xml
+    enabled: true
   datasource:
     hikari:
       maximum-pool-size: 20

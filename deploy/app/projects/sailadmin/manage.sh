@@ -10,7 +10,6 @@ COMPOSE_FILE="$PROJECTS/compose.yaml"
 APP_DIR="$PROJECTS/sailadmin"
 JAR_FILE="$APP_DIR/sail-server-1.0.0.jar"
 DIST_DIR="$APP_DIR/dist"
-MYSQL_CONFIG="$PROJECTS/mysql/conf.d/sailadmin.cnf"
 
 # 所有操作由服务器操作者以 root 执行，避免数据目录出现混合权限。
 if (( EUID != 0 )); then
@@ -39,25 +38,26 @@ create_secret() {
 prepare() {
   command -v openssl >/dev/null || { printf '缺少 openssl。\n' >&2; exit 1; }
   # 数据、日志和密钥分别创建在指定目录，应用写入目录归属固定运行用户。
-  install -d -m 0700 "$PROJECTS/mysql/secrets" "$PROJECTS/redis/secrets" \
+  install -d -m 0700 "$PROJECTS/postgres/secrets" "$PROJECTS/postgres/init" "$PROJECTS/redis/secrets" \
     "$PROJECTS/sailadmin/secrets" "$VOLUMES/nginx/certs" "$BACKUPS"
-  install -d -m 0755 "$VOLUMES/mysql/data" "$VOLUMES/redis/data" \
+  install -d -m 0755 "$VOLUMES/postgres/data" "$VOLUMES/redis/data" \
     /app/logs/nginx
   install -d -m 0750 -o 10001 -g 10001 "$VOLUMES/sailadmin/storage" /app/logs/sailadmin
-  # MySQL 会忽略可被所有用户写入的配置文件，Windows 打包上传后需固定权限。
-  [[ -s "$MYSQL_CONFIG" ]] || { printf '缺少 %s。\n' "$MYSQL_CONFIG" >&2; exit 1; }
-  chmod 0644 "$MYSQL_CONFIG"
+  [[ -s "$PROJECTS/postgres/init/01-create-app-role.sh" ]] || {
+    printf '缺少 PostgreSQL 初始化脚本：%s/postgres/init/01-create-app-role.sh。\n' "$PROJECTS" >&2; exit 1;
+  }
+  chmod 0755 "$PROJECTS/postgres/init/01-create-app-role.sh"
 
   # 首次生成独立秘密；发现已有值时保持原值，避免旧数据无法解密。
-  create_secret "$PROJECTS/mysql/secrets/root_password" hex
-  create_secret "$PROJECTS/mysql/secrets/app_password" hex
+  create_secret "$PROJECTS/postgres/secrets/root_password" hex
+  create_secret "$PROJECTS/postgres/secrets/app_password" hex
   create_secret "$PROJECTS/redis/secrets/password" hex
   create_secret "$PROJECTS/sailadmin/secrets/master_key" base64
   create_secret "$PROJECTS/sailadmin/secrets/admin_password" hex
 
   # 配置树和 Redis 健康检查需要读取文件；宿主机父目录只允许 root 进入。
-  chmod 0600 "$PROJECTS/mysql/secrets/root_password"
-  chmod 0644 "$PROJECTS/mysql/secrets/app_password" "$PROJECTS/redis/secrets/password" \
+  chmod 0600 "$PROJECTS/postgres/secrets/root_password"
+  chmod 0644 "$PROJECTS/postgres/secrets/app_password" "$PROJECTS/redis/secrets/password" \
     "$PROJECTS/sailadmin/secrets/master_key" "$PROJECTS/sailadmin/secrets/admin_password"
   local acl_hash acl_line acl_file
   acl_hash=$(openssl dgst -sha256 -r "$PROJECTS/redis/secrets/password" | cut -d ' ' -f 1)
@@ -123,8 +123,9 @@ check() {
   [[ $(docker info --format '{{.DockerRootDir}}') == /app/data ]] || {
     printf 'Docker data-root 不是 /app/data，请先核对 daemon.json。\n' >&2; exit 1;
   }
-  [[ -s "$MYSQL_CONFIG" && $(stat -c '%a' "$MYSQL_CONFIG") == 644 ]] || {
-    printf 'MySQL 配置须为 0644：%s；请重新运行 prepare。\n' "$MYSQL_CONFIG" >&2; exit 1;
+  [[ -s "$PROJECTS/postgres/init/01-create-app-role.sh" &&
+     $(stat -c '%a' "$PROJECTS/postgres/init/01-create-app-role.sh") == 755 ]] || {
+    printf 'PostgreSQL 初始化脚本须为 0755，请重新运行 prepare。\n' >&2; exit 1;
   }
   if [[ "$SAIL_SCHEME" == https ]]; then
     local cert="$VOLUMES/nginx/certs/fullchain.pem" key="$VOLUMES/nginx/certs/privkey.pem"
@@ -146,7 +147,7 @@ check() {
   }
   local path
   # 所有秘密必须就位，并核对 Redis ACL 与 AES 密钥格式。
-  for path in "$PROJECTS/mysql/secrets/root_password" "$PROJECTS/mysql/secrets/app_password" \
+  for path in "$PROJECTS/postgres/secrets/root_password" "$PROJECTS/postgres/secrets/app_password" \
     "$PROJECTS/redis/secrets/password" "$PROJECTS/redis/secrets/users.acl" \
     "$PROJECTS/sailadmin/secrets/master_key" "$PROJECTS/sailadmin/secrets/admin_password"; do
     [[ -s "$path" ]] || { printf '秘密文件缺失：%s\n' "$path" >&2; exit 1; }
@@ -164,60 +165,48 @@ check() {
   printf '部署前检查通过：%s://%s。\n' "$SAIL_SCHEME" "$SAIL_PUBLIC_HOST"
 }
 
-# 通过容器内部秘密文件登录数据库，密码不会出现在命令行参数中。
-mysql_query() {
-  docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" exec -T mysql sh -c \
-    'MYSQL_PWD="$(cat /run/secrets/mysql_app_password)" exec mysql --default-character-set=utf8mb4 -N -B -usailadmin sail_admin -e "$1"' sh "$1"
+# 通过容器内的秘密文件登录 PostgreSQL，避免把数据库密码写入参数。
+postgres_query() {
+  docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" exec -T postgres sh -c \
+    'PGPASSWORD="$(cat /run/secrets/postgres_app_password)" exec psql -X -v ON_ERROR_STOP=1 -h 127.0.0.1 -U sailadmin -d sail_admin -A -t -F : -c "$1"' sh "$1"
 }
 
-# 基础表、末尾公告字段和内置角色同时存在，才视为完成首次导入。
+# 等待 Liquibase 写入完整基线、消息字段和内置超级管理员。
 check_schema() {
-  local tables column role
-  tables=$(mysql_query "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='sail_admin'")
-  column=$(mysql_query "SELECT COUNT(*) FROM information_schema.columns WHERE table_schema='sail_admin' AND table_name='message_task' AND column_name='display_mode'")
-  role=$(mysql_query 'SELECT COUNT(*) FROM sys_role WHERE id=1')
-  [[ "$tables" -ge 28 && "$column" == 1 && "$role" == 1 ]] || {
-    printf '基础库结构或种子数据不完整，请核查导入结果。\n' >&2; exit 1;
-  }
+  local stats attempt
+  local schema_query="SELECT (SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='public' AND table_type='BASE TABLE' AND table_name IN ('sys_audit','sys_config','sys_dept','sys_dictionary_type','sys_dictionary','sys_menu','sys_role','sys_user','sys_user_credential','file_storage_config','file_storage_default','file_object','message_template','message_record','sys_user_role','sys_role_menu','sys_role_dept','message_task','message_recipient','message_attachment','qrtz_job_details','qrtz_triggers','qrtz_simple_triggers','qrtz_cron_triggers','qrtz_simprop_triggers','qrtz_blob_triggers','qrtz_calendars','qrtz_paused_trigger_grps','qrtz_fired_triggers','qrtz_scheduler_state','qrtz_locks','sys_job','sys_job_execution','sys_user_totp')), (SELECT COUNT(*) FROM information_schema.columns WHERE table_schema='public' AND table_name='message_task' AND column_name='display_mode'), (SELECT COUNT(*) FROM public.sys_role WHERE id=1 AND code='SUPER_ADMIN'), (SELECT COUNT(*) FROM public.databasechangelog WHERE id='postgresql-initial-baseline')"
+  for ((attempt = 0; attempt < 60; attempt++)); do
+    if stats=$(postgres_query "$schema_query" 2>/dev/null) && [[ "$stats" == '34:1:1:1' ]]; then
+      return 0
+    fi
+    sleep 2
+  done
+  printf 'Liquibase 未能完成 PostgreSQL 结构迁移或内置数据初始化。\n' >&2
+  docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" logs --tail=80 sailadmin >&2 || true
+  return 1
 }
 
-# 仅向空的新库导入基础结构；失败后的部分库必须由操作者核查。
+# 启动应用并由 Liquibase 在 PostgreSQL 中自动构建或更新完整结构。
 init_db() {
   check
-  # 基础 SQL 只在首次空库导入时使用，不要求后续每个发布版本重复携带。
-  [[ -s "$APP_DIR/base.sql" ]] || {
-    printf '首次初始化缺少 %s/base.sql。\n' "$APP_DIR" >&2; exit 1;
-  }
-  # 先启动并等待数据库和缓存健康，再确认数据库确实为空。
-  docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" up -d --wait mysql redis
-  local table_count
-  table_count=$(mysql_query "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='sail_admin'")
-  [[ "$table_count" == 0 ]] || { printf '数据库已有 %s 张表，拒绝重复导入。\n' "$table_count" >&2; exit 1; }
-  # 通过标准输入导入当前发布版本的基础 SQL，不在应用启动时自动建表。
-  docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" exec -T mysql sh -c \
-    'MYSQL_PWD="$(cat /run/secrets/mysql_app_password)" exec mysql --default-character-set=utf8mb4 -usailadmin sail_admin' \
-    < "$APP_DIR/base.sql"
+  docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" up -d --wait postgres redis
+  docker build --tag sailadmin:prod --file "$APP_DIR/Dockerfile" "$APP_DIR"
+  docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" up -d --no-deps --no-build --force-recreate --wait sailadmin
   check_schema
-  [[ $(mysql_query "SELECT name FROM sys_role WHERE code='SUPER_ADMIN'") == '超级管理员' ]] || {
-    printf '角色种子数据不是正确中文，请核对上传的 base.sql 编码。\n' >&2; exit 1;
-  }
-  printf '全新 sail_admin 数据库已导入基础结构。\n'
+  printf 'PostgreSQL 数据库结构已由 Liquibase 自动创建或更新。\n'
 }
 
-# 仅对确认可丢弃的初始化库重建，先备份，再恢复正确编码的种子数据。
+# 仅对确认可丢弃的数据库重建；先备份，再由 Liquibase 创建结构和种子数据。
 reset_db() {
   [[ ${1:-} == --confirm-empty ]] || {
     printf '重建会删除 sail_admin 的现有数据；确认可丢弃后使用 reset-db --confirm-empty。\n' >&2; exit 2;
   }
   check
-  [[ -s "$APP_DIR/base.sql" ]] || { printf '缺少 %s/base.sql。\n' "$APP_DIR" >&2; exit 1; }
-  # 备份成功后停止应用写入，并重启 MySQL 使修正后的配置文件生效。
+  # 先备份 PostgreSQL 数据，再停止应用写入并重建当前项目数据库。
   backup leave-app-stopped
-  docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" restart mysql
-  docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" up -d --wait mysql redis
-  # 只删除本项目数据库；MySQL 用户和密码保留在实例权限表中。
-  docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" exec -T mysql sh -c \
-    'MYSQL_PWD="$(cat /run/secrets/mysql_root_password)" exec mysql --default-character-set=utf8mb4 -uroot -e "DROP DATABASE IF EXISTS sail_admin; CREATE DATABASE sail_admin CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;"'
+  docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" up -d --wait postgres redis
+  docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" exec -T postgres sh -c \
+    'export PGPASSWORD="$(cat /run/secrets/postgres_root_password)"; dropdb --if-exists -h 127.0.0.1 -U postgres sail_admin; createdb -h 127.0.0.1 -U postgres -O sailadmin sail_admin'
   init_db
   # 旧会话与一次性票据不应关联到重新初始化的用户数据。
   docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" exec -T redis sh -c \
@@ -225,18 +214,19 @@ reset_db() {
   # 验证通过后再启动后端与 Nginx，管理员使用原首次密码重新初始化。
   docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" up -d --no-deps --no-build --force-recreate --wait sailadmin
   docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" up -d --no-deps --no-build --force-recreate --wait nginx
-  printf '数据库已重建，角色名称编码检查通过；请重新登录并核对页面。\n'
+  printf 'PostgreSQL 数据库已重建，Liquibase 初始化检查通过；请重新登录并核对页面。\n'
 }
 
 # 数据服务可能在服务器重启后尚未运行，先等它们健康再查询表结构。
 check_deploy_database() {
-  docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" up -d --wait mysql redis
-  check_schema
+  docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" up -d --wait postgres redis
 }
 
 start_application() {
-  # 应用和 Nginx 分步重建，保持 MySQL/Redis 容器与持久化数据不变。
+  # 数据服务先就绪；应用启动时运行 Liquibase，结构检查通过后再更新 Nginx。
+  check_deploy_database
   docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" up -d --no-deps --no-build --force-recreate --wait sailadmin || return
+  check_schema
   docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" up -d --no-deps --no-build --force-recreate --wait nginx
 }
 
@@ -347,12 +337,11 @@ switch_origin() {
   docker image inspect sailadmin:prod >/dev/null || {
     printf '后端镜像不存在，请先执行 deploy。\n' >&2; exit 1;
   }
-  docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" up -d --no-deps --no-build --force-recreate --wait sailadmin
-  docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" up -d --no-deps --no-build --force-recreate --wait nginx
+  start_application
   printf '访问入口已切换到 %s://%s。\n' "$SAIL_SCHEME" "$SAIL_PUBLIC_HOST"
 }
 
-# 暂停应用写入并停止 Redis，保存同一时间窗口的 SQL、上传文件和整套 RDB/AOF。
+# 暂停应用写入并停止 Redis，保存 PostgreSQL dump、上传文件和整套 RDB/AOF。
 backup() {
   local mode=${1:-resume}
   [[ "$mode" == resume || "$mode" == leave-app-stopped ]] || {
@@ -367,23 +356,20 @@ backup() {
   # 停止入口和应用写入；失败退出时也尝试恢复服务。
   docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" stop nginx sailadmin
   trap 'docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" up -d redis sailadmin nginx >/dev/null' EXIT
-  # MySQL 保持运行以导出一致性快照，Redis 停止后才能复制完整持久化目录。
-  docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" exec -T mysql sh -c \
-    'MYSQL_PWD="$(cat /run/secrets/mysql_app_password)" exec mysqldump --default-character-set=utf8mb4 -usailadmin --single-transaction --no-tablespaces --routines --triggers --events sail_admin' \
-    > "$destination/mysql.sql"
+  # PostgreSQL 保持运行并使用 pg_dump 导出事务一致的数据库快照。
+  docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" exec -T postgres sh -c \
+    'PGPASSWORD="$(cat /run/secrets/postgres_app_password)" exec pg_dump --no-password -h 127.0.0.1 -U sailadmin --dbname=sail_admin' \
+    > "$destination/postgresql.sql"
   docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" stop redis
   # 数据、当前版本、秘密和配置进入同一个受限备份目录。
   install -d -m 0700 "$destination/redis" "$destination/storage" "$destination/config" "$destination/artifacts"
   cp -a "$VOLUMES/redis/data/." "$destination/redis/"
   cp -a "$VOLUMES/sailadmin/storage/." "$destination/storage/"
-  cp -a "$PROJECTS/.env" "$PROJECTS/compose.yaml" "$PROJECTS/mysql" \
+  cp -a "$PROJECTS/.env" "$PROJECTS/compose.yaml" "$PROJECTS/postgres" \
     "$PROJECTS/redis" "$PROJECTS/nginx" "$APP_DIR/application-prod.yaml" \
     "$APP_DIR/Dockerfile" "$APP_DIR/.dockerignore" "$APP_DIR/secrets" \
     "$VOLUMES/nginx/certs" /app/docker/daemon.json "$destination/config/"
   cp -a "$JAR_FILE" "$DIST_DIR" "$destination/artifacts/"
-  if [[ -s "$APP_DIR/base.sql" ]]; then
-    cp -a "$APP_DIR/base.sql" "$destination/artifacts/"
-  fi
   docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" up -d --wait redis
   if [[ "$mode" == resume ]]; then
     docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" up -d --wait sailadmin nginx

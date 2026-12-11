@@ -13,7 +13,7 @@ export type DateRangeMode = 'date' | 'datetime' | 'week' | 'month' | 'quarter' |
 export function normalizeDateRange(dates: [Dayjs, Dayjs] | null, mode: DateRangeMode) {
   if (!dates)
     return { from: '', to: '' }
-  // MySQL DATETIME(6) 使用微秒上界，完整覆盖当前粒度最后一秒。
+  // PostgreSQL TIMESTAMP(6) 使用微秒上界，完整覆盖当前粒度最后一秒。
   const unit = mode === 'date' ? 'day' : mode === 'datetime' ? undefined : mode
   const from = unit ? dates[0].locale('zh-cn').startOf(unit) : dates[0]
   const to = unit ? dates[1].locale('zh-cn').endOf(unit) : dates[1]

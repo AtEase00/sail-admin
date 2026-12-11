@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+                   xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                   xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.33.xsd">
+    <changeSet id="postgresql-initial-baseline" author="sail" dbms="postgresql">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <sqlCheck expectedResult="0">SELECT CASE WHEN COUNT(*) = 34 THEN 1 ELSE 0 END FROM information_schema.tables WHERE table_schema = current_schema() AND LOWER(table_name) IN ('sys_audit','sys_config','sys_dept','sys_dictionary_type','sys_dictionary','sys_menu','sys_role','sys_user','sys_user_credential','file_storage_config','file_storage_default','file_object','message_template','message_record','sys_user_role','sys_role_menu','sys_role_dept','message_task','message_recipient','message_attachment','qrtz_job_details','qrtz_triggers','qrtz_simple_triggers','qrtz_cron_triggers','qrtz_simprop_triggers','qrtz_blob_triggers','qrtz_calendars','qrtz_paused_trigger_grps','qrtz_fired_triggers','qrtz_scheduler_state','qrtz_locks','sys_job','sys_job_execution','sys_user_totp')</sqlCheck>
+        </preConditions>
+        <sqlFile path="postgresql/0001-initial-baseline.sql" relativeToChangelogFile="true" splitStatements="true" stripComments="false"/>
+    </changeSet>
+</databaseChangeLog>

@@ -72,7 +72,11 @@ public class TotpService {
         String encrypted = pending.get("secretCipher").toString();
         long step = match(cipher.decrypt(encrypted), code);
         if (step < 0) throw new BusinessException("验证码错误或已过期");
-        int inserted = jdbc.update("INSERT IGNORE INTO sys_user_totp(user_id,secret_cipher,last_step) VALUES(?,?,?)", userId, encrypted, step);
+        int inserted = jdbc.update(
+                "INSERT INTO sys_user_totp(user_id,secret_cipher,last_step) VALUES(?,?,?) ON CONFLICT (user_id) DO NOTHING",
+                userId,
+                encrypted,
+                step);
         if (inserted != 1) throw new BusinessException(409, "验证器已绑定，请重新登录");
         redis.delete(key);
     }
@@ -98,7 +102,11 @@ public class TotpService {
         if (encrypted == null) throw new BusinessException("绑定已过期，请重新生成密钥");
         long step = match(cipher.decrypt(encrypted), code);
         if (step < 0) throw new BusinessException("验证码错误或已过期");
-        int inserted = jdbc.update("INSERT IGNORE INTO sys_user_totp(user_id,secret_cipher,last_step) VALUES(?,?,?)", userId, encrypted, step);
+        int inserted = jdbc.update(
+                "INSERT INTO sys_user_totp(user_id,secret_cipher,last_step) VALUES(?,?,?) ON CONFLICT (user_id) DO NOTHING",
+                userId,
+                encrypted,
+                step);
         if (inserted != 1) throw new BusinessException(409, "已绑定验证器，请刷新状态");
         redis.delete(pendingKey(userId));
     }

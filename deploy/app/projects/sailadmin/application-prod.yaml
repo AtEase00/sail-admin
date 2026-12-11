@@ -2,7 +2,7 @@ spring:
   config:
     import: configtree:/run/secrets/
   datasource:
-    url: jdbc:mysql://mysql:3306/sail_admin?useUnicode=true&characterEncoding=UTF-8&serverTimezone=Asia/Shanghai&rewriteBatchedStatements=true
+    url: jdbc:postgresql://postgres:5432/sail_admin
     username: sailadmin
   data:
     redis:

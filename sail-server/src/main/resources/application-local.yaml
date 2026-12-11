@@ -5,14 +5,13 @@ spring:
     ansi:
       enabled: always
   datasource:
-    url: 'jdbc:mysql://127.0.0.1:3306/sail_admin?useUnicode=true&characterEncoding=UTF-8&serverTimezone=Asia/Shanghai&rewriteBatchedStatements=true'
-    username: root
-    password: '123456'
+    url: ${SAIL_DB_URL:jdbc:postgresql://127.0.0.1:5433/sail_admin}
+    username: ${SAIL_DB_USERNAME:postgres}
+    password: ${SAIL_DB_PASSWORD:postgres}
   data:
     redis:
       host: 127.0.0.1
       port: 6379
-      username: ''
       password: ''
       database: 0
 sail:
